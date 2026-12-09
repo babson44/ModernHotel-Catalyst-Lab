@@ -102,6 +102,14 @@ Expensive targets are **never** pre-created. See [targets/README.md](targets/REA
 
 ### 1. Prerequisites
 
+> **Run the preflight first.** Deploying the button into a region where your subscription can't create VMs fails halfway, after the network and Bastion are already created. This read-only check catches that, plus missing quota, providers and permissions:
+>
+> ```powershell
+> ./scripts/Test-LabPrerequisites.ps1 -SubscriptionId <subscription-id> -Location centralus -ResourceGroup <new-rg-name> -RegisterProviders
+> ```
+>
+> Deploy only when it prints **READY**. `-RegisterProviders` is the only part that changes anything (it registers missing resource providers, which is free).
+
 * Azure subscription where you are **Owner** (or Contributor + User Access Administrator) on the target resource group, plus the Azure Migrate roles in [docs/00-prereqs.md](docs/00-prereqs.md).
 * **Quota:** 16 vCPUs of *Standard ESv5 Family* for the host (more if you pick a larger size) and 2 vCPUs of *Standard BS Family* for `hotel-legacy-phys` (or disable it with `deployPhysicalServer=false`).
 * Register the resource providers once per subscription:
@@ -115,7 +123,7 @@ Expensive targets are **never** pre-created. See [targets/README.md](targets/REA
 
 ### 2. Deploy
 
-**Option A – Deploy to Azure button:** click the button at the top, pick a resource group and region, and set `adminPassword`. Leave `appReleaseTag` and `_artifactsLocation` at their defaults unless you are testing a fork.
+**Option A – Deploy to Azure button:** click the button at the top, **create a new resource group in the region that passed the preflight** (the lab deploys into the resource group's region by default), and set `adminPassword`. Leave `appReleaseTag` and `_artifactsLocation` at their defaults unless you are testing a fork.
 
 **Option B – Azure Developer CLI:**
 

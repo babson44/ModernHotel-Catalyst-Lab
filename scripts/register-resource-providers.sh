@@ -5,7 +5,7 @@ set -euo pipefail
 
 providers=(
   Microsoft.Migrate Microsoft.OffAzure Microsoft.DependencyMap Microsoft.ApplicationMigration
-  Microsoft.DataReplication Microsoft.RecoveryServices Microsoft.KeyVault Microsoft.Compute Microsoft.Network
+  Microsoft.DataReplication Microsoft.RecoveryServices Microsoft.HybridCompute Microsoft.KeyVault Microsoft.Compute Microsoft.Network
   Microsoft.Storage Microsoft.OperationalInsights Microsoft.Sql Microsoft.DBforPostgreSQL Microsoft.Web Microsoft.App
   Microsoft.ContainerService Microsoft.ContainerRegistry Microsoft.DataMigration Microsoft.StorageMover
 )

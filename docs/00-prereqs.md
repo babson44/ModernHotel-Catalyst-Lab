@@ -65,19 +65,19 @@ Check **Subscriptions → Usage + quotas** or `az vm list-usage -l <region> -o t
 ## 4. Register resource providers
 
 ```powershell
-# PowerShell (Az module, after Connect-AzAccount)
+# PowerShell (Azure CLI signed in)
 ./scripts/Register-ResourceProviders.ps1
 ```
 
 ```bash
 # Bash / Cloud Shell
-./scripts/Register-ResourceProviders.sh
+./scripts/register-resource-providers.sh
 ```
 
-Registers `Microsoft.OffAzure`, `Microsoft.Migrate`, `Microsoft.DependencyMap`, `Microsoft.ApplicationMigration`, `Microsoft.KeyVault`, `Microsoft.RecoveryServices`, `Microsoft.DataReplication`. Verify:
+Registers `Microsoft.Migrate`, `Microsoft.OffAzure`, `Microsoft.DependencyMap`, `Microsoft.ApplicationMigration`, `Microsoft.DataReplication`, `Microsoft.RecoveryServices`, `Microsoft.HybridCompute` and the target-service providers (SQL, PostgreSQL, App Service, Container Apps, AKS, ACR, DMS, Storage Mover). Verify everything at once with the preflight (read-only):
 
-```bash
-az provider show -n Microsoft.Migrate --query registrationState -o tsv   # -> Registered
+```powershell
+./scripts/Test-LabPrerequisites.ps1 -Location centralus -ResourceGroup <new-rg-name>
 ```
 
 ## 5. Workstation tools
@@ -111,7 +111,7 @@ Tear down with `azd down --purge` (see [99 – cost cleanup](99-troubleshooting.
 - [ ] Azure Copilot enabled for the tenant
 - [ ] ESv5 ≥ 16, BS ≥ 2, DSv5 ≥ 8 vCPU in the chosen region
 - [ ] Resource providers registered
-- [ ] `az`, `azd`, `gh` ≥ 2.45, VS Code + Copilot modernization installed
+- [ ] `./scripts/Test-LabPrerequisites.ps1 -Location <region> -ResourceGroup <new-rg>` prints **READY**- [ ] `az`, `azd`, `gh` ≥ 2.45, VS Code + Copilot modernization installed
 - [ ] Strong admin password chosen (12+ chars) – stored later in Key Vault secret `lab-admin-password`
 
 Manual steps overview: [MANUAL-STEPS.md](MANUAL-STEPS.md).

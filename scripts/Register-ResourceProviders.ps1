@@ -18,6 +18,7 @@ $providers = @(
     'Microsoft.ApplicationMigration'  # web apps / application discovery
     'Microsoft.DataReplication'       # replication (new data replication stack)
     'Microsoft.RecoveryServices'      # Recovery Services vault used by Hyper-V / agent-based replication
+    'Microsoft.HybridCompute'         # Azure Arc (Arc-based discovery / onboarding of the physical server)
     'Microsoft.KeyVault'
     'Microsoft.Compute'
     'Microsoft.Network'
