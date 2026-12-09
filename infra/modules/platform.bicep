@@ -94,7 +94,7 @@ resource kvDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview
 
 // Azure Catalyst (formerly Azure Migrate) project. The resource provider/type names are unchanged.
 // You can also create a fresh project in the portal (required for the Collector import path).
-resource migrateProject 'Microsoft.Migrate/migrateProjects@2023-01-01' = {
+resource migrateProject 'Microsoft.Migrate/migrateProjects@2020-05-01' = {
   name: 'migr-${namePrefix}'
   location: migrateProjectLocation
   tags: union(tags, {

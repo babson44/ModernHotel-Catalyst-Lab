@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "2589145030213655354"
+      "templateHash": "5837732574348174365"
     },
     "name": "ModernHotel Catalyst Lab",
     "description": "Nested Hyper-V \"on-prem\" hotel estate for Azure Catalyst + GitHub Copilot modernization labs."
@@ -774,7 +774,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "16146413690316740760"
+              "templateHash": "10730165239442834703"
             }
           },
           "parameters": {
@@ -913,7 +913,7 @@
             },
             {
               "type": "Microsoft.Migrate/migrateProjects",
-              "apiVersion": "2023-01-01",
+              "apiVersion": "2020-05-01",
               "name": "[format('migr-{0}', parameters('namePrefix'))]",
               "location": "[parameters('migrateProjectLocation')]",
               "tags": "[union(parameters('tags'), createObject('Migrate Project', format('migr-{0}', parameters('namePrefix'))))]",
