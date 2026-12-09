@@ -84,10 +84,10 @@ param peerLandingZone bool = true
 param appReleaseRepo string = 'babson44/ModernHotel-Catalyst-Lab'
 
 @description('Release tag whose assets are installed into the nested guests.')
-param appReleaseTag string = 'v0.1.0'
+param appReleaseTag string = 'v0.1.1'
 
 @description('Base URI of the repo content used to fetch scripts (must end with /). Pinned to a release tag by default.')
-param _artifactsLocation string = 'https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.0/'
+param _artifactsLocation string = 'https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.1/'
 
 @secure()
 @description('SAS token for _artifactsLocation (leave empty for public GitHub).')

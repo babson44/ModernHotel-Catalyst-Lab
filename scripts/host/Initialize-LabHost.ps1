@@ -132,7 +132,7 @@ function Get-GuestVhdPath { param([string]$Name) Join-Path (Join-Path (Get-DataR
 function Get-AdminPassword { Get-LabSecret -VaultName $Config.KeyVaultName -Name 'lab-admin-password' }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: Disk — initialise the data disk (LUN 0) that holds media and guest VHDXs
+# Phase: Disk - initialise the data disk (LUN 0) that holds media and guest VHDXs
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-PhaseDisk {
     $vol = Get-Volume -FileSystemLabel 'LabData' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -183,7 +183,7 @@ function Invoke-PhaseDisk {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: HyperV — roles + reboot, then verify the hypervisor is running (nested virtualization)
+# Phase: HyperV - roles + reboot, then verify the hypervisor is running (nested virtualization)
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-PhaseHyperV {
     $features = 'Hyper-V', 'Hyper-V-PowerShell', 'RSAT-Hyper-V-Tools', 'DNS', 'RSAT-DNS-Server', 'DHCP', 'RSAT-DHCP'
@@ -212,7 +212,7 @@ function Invoke-PhaseHyperV {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: Network — internal switch, WinNAT, DNS zone + forwarder, DHCP (appliance), host WinRM
+# Phase: Network - internal switch, WinNAT, DNS zone + forwarder, DHCP (appliance), host WinRM
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-PhaseNetwork {
     $n = $Manifest.Network
@@ -286,7 +286,7 @@ function Invoke-PhaseNetwork {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: Secrets — verify Key Vault access and generate app DB passwords (stored only in Key Vault)
+# Phase: Secrets - verify Key Vault access and generate app DB passwords (stored only in Key Vault)
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-PhaseSecrets {
     $null = Get-AdminPassword
@@ -296,7 +296,7 @@ function Invoke-PhaseSecrets {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: Media — parallel downloads (critical: OS media; others are retried later by the consuming phase)
+# Phase: Media - parallel downloads (critical: OS media; others are retried later by the consuming phase)
 # ----------------------------------------------------------------------------------------------------------------
 function Get-MediaItem {
     param([string]$Key)
@@ -322,7 +322,7 @@ function Invoke-PhaseMedia {
     if ($failed.Count -gt 0) {
         Write-LabLog "Optional downloads failed (will be retried by later phases): $($failed -join ', ')" -Level WARN
         if ($failed | Where-Object { $Manifest.ReleaseAssets -contains $_ }) {
-            Write-LabLog "Release assets missing — has release '$($Config.AppReleaseTag)' been published in $($Config.AppReleaseRepo)?" -Level WARN
+            Write-LabLog "Release assets missing - has release '$($Config.AppReleaseTag)' been published in $($Config.AppReleaseRepo)?" -Level WARN
         }
     }
     try { $null = Get-SqlInstaller } catch { Write-LabLog "SQL Express media not ready yet: $($_.Exception.Message)" -Level WARN }
@@ -352,7 +352,7 @@ function Get-RequiredFile {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: GuestDisks — Windows from eval ISO (applied image's bcdboot), Linux from Ubuntu cloud image
+# Phase: GuestDisks - Windows from eval ISO (applied image's bcdboot), Linux from Ubuntu cloud image
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-PhaseGuestDisks {
     $data = Get-DataRoot
@@ -406,7 +406,7 @@ function Invoke-PhaseGuestDisks {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: GuestVMs — Gen2, Secure Boot OFF (Catalyst Hyper-V migration doesn't support UEFI Secure Boot)
+# Phase: GuestVMs - Gen2, Secure Boot OFF (Catalyst Hyper-V migration doesn't support UEFI Secure Boot)
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-PhaseGuestVMs {
     $data = Get-DataRoot
@@ -437,7 +437,7 @@ function Invoke-PhaseGuestVMs {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: WaitGuests — wait for first boot and apply base configuration
+# Phase: WaitGuests - wait for first boot and apply base configuration
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-PhaseWaitGuests {
     $errors = @()
@@ -481,7 +481,7 @@ function Invoke-PhaseWaitGuests {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: Workloads — install the hotel apps from GitHub Release assets (order: sql, pg, files, svc, web, java)
+# Phase: Workloads - install the hotel apps from GitHub Release assets (order: sql, pg, files, svc, web, java)
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-WindowsWorkload {
     param([hashtable]$Guest, [string]$ScriptName, [hashtable]$Parameters, [string[]]$Files)
@@ -589,7 +589,7 @@ function Invoke-PhaseSmokeTest {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: Appliance — import the Azure Catalyst (Azure Migrate) Hyper-V appliance VM; registration stays manual
+# Phase: Appliance - import the Azure Catalyst (Azure Migrate) Hyper-V appliance VM; registration stays manual
 # ----------------------------------------------------------------------------------------------------------------
 function Set-ApplianceVmConfig {
     # Shared by the create path and the resume path (VM left half-configured by an interrupted run). VM must be Off.
@@ -655,13 +655,13 @@ function Invoke-PhaseAppliance {
     if ($vm.Name -ne $a.Name) { Rename-VM -VM $vm -NewName $a.Name }
     Set-ApplianceVmConfig -A $a
     Start-VM -Name $a.Name
-    Write-LabLog "Appliance VM $($a.Name) started (DHCP reservation $($a.IP)). Complete its setup manually — see docs/02-discover-appliance.md." -Level OK
+    Write-LabLog "Appliance VM $($a.Name) started (DHCP reservation $($a.IP)). Complete its setup manually - see docs/02-discover-appliance.md." -Level OK
     # Free ~7.5 GB: the extracted copy is no longer needed once the VM has its own disk.
     Remove-Item $extract -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Phase: Tools — pre-download installers for the manual steps, gh CLI, shortcuts
+# Phase: Tools - pre-download installers for the manual steps, gh CLI, shortcuts
 # ----------------------------------------------------------------------------------------------------------------
 function Invoke-PhaseTools {
     $tools = Join-Path $LabRoot 'tools'

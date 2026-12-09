@@ -1,5 +1,5 @@
 @{
-    # ModernHotel Catalyst Lab — data-driven description of the nested "on-premises" estate.
+    # ModernHotel Catalyst Lab - data-driven description of the nested "on-premises" estate.
     # Edit this file (or override URLs) to change guests, sizes or media. All URLs marked UNVERIFIED should be
     # checked when Microsoft changes download links; every media item supports a list of fallback URLs.
 

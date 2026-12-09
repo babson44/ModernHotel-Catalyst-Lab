@@ -1,0 +1,33 @@
+name: Lint PowerShell scripts
+
+# The host, guests and physical server run Windows PowerShell 5.1, which reads BOM-less files as
+# Windows-1252: a UTF-8 em dash becomes a curly quote and breaks parsing. Keep scripts ASCII and
+# parse them with 5.1 before they are pinned by a release tag.
+on:
+  push:
+    paths: ['scripts/**', '.github/workflows/lint-scripts.yml']
+  pull_request:
+    paths: ['scripts/**', '.github/workflows/lint-scripts.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ps51:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ASCII-only and Windows PowerShell 5.1 parse
+        shell: powershell
+        run: |
+          $failed = 0
+          Get-ChildItem scripts -Recurse -Include *.ps1,*.psm1,*.psd1 -File | ForEach-Object {
+            $bytes = [IO.File]::ReadAllBytes($_.FullName)
+            if ($bytes | Where-Object { $_ -gt 127 }) { Write-Host "::error file=$($_.FullName)::Non-ASCII characters (breaks Windows PowerShell 5.1)"; $failed++ }
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            foreach ($e in $errors) { Write-Host "::error file=$($_.FullName),line=$($e.Extent.StartLineNumber)::$($e.Message)"; $failed++ }
+          }
+          if ($failed) { exit 1 }
+          Write-Host 'All scripts are ASCII and parse under Windows PowerShell 5.1.'

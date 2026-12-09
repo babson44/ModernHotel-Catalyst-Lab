@@ -107,7 +107,7 @@ function Invoke-LabRetry {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# Key Vault via managed identity (IMDS) — no Az modules required
+# Key Vault via managed identity (IMDS) - no Az modules required
 # ----------------------------------------------------------------------------------------------------------------
 function Get-LabAccessToken {
     param([string]$Resource = 'https://vault.azure.net')
@@ -301,7 +301,7 @@ function Get-LabReleaseAssetUrl {
 }
 
 # ----------------------------------------------------------------------------------------------------------------
-# ISO creation (IMAPI2) — used for the cloud-init NoCloud seed (volume label "cidata")
+# ISO creation (IMAPI2) - used for the cloud-init NoCloud seed (volume label "cidata")
 # ----------------------------------------------------------------------------------------------------------------
 function New-LabIsoFile {
     param(
@@ -370,7 +370,7 @@ function New-LabWindowsBaseDisk {
     <#
       Builds a bootable Gen2 (UEFI/GPT) VHDX from an evaluation ISO.
       IMPORTANT: boot files are written with the APPLIED image's own bcdboot.exe (W:\Windows\System32\bcdboot.exe);
-      the host's bcdboot fails against down-level images (c000003a) — root cause of the previous lab's unbootable guests.
+      the host's bcdboot fails against down-level images (c000003a) - root cause of the previous lab's unbootable guests.
     #>
     param(
         [Parameter(Mandatory)][string]$IsoPath,
