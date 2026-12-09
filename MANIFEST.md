@@ -2,7 +2,7 @@
 
 This file lists every file in the lab and what has and has **not** been validated yet.
 
-> **v0.1 status:** Bicep compiles and lints cleanly, and the modern .NET 10 app builds. Legacy .NET and Java builds run in GitHub Actions. Host/guest scripts have passed static analysis only; **no end-to-end deployment has been run yet**.
+> **v0.1 status:** Bicep compiles and lints cleanly; the legacy .NET 4.8, legacy Java 8 and modern .NET 10 apps all build (and Java tests pass) in GitHub Actions. Host/guest scripts have passed static analysis only; **no end-to-end deployment has been run yet**.
 
 ## File list (repo paths)
 
@@ -155,8 +155,8 @@ docs/14-ai-agent-foundry.md  99-troubleshooting.md  MANUAL-STEPS.md
 | Physical server script | **Never executed** | .NET 4.8 install + reboot loop on WS2016 Azure image; release asset download. |
 | Utility scripts | **Never executed** | Replication provider flags verified against Microsoft Learn (`/q /x:`, `setupdr.exe /i`, `DRConfigurator.exe /r /Friendlyname /Credentials`); Collector download link (`aka.ms/Migrate/DownloadCollector`) and package format unverified. |
 | `.sh` files | **Not linted** | `shellcheck`; confirm LF endings (`.gitattributes` enforces LF). |
-| app/legacy-dotnet | **CI build** (see Actions) | `msbuild` / `build-legacy-dotnet.yml` on windows-latest. Unproven: .NET 4.8 targeting pack on runner, `Microsoft.Web.Infrastructure` and other package versions in packages.config, FileSystem publish profile/zip layout, WCF `webHttpBinding` REST health endpoint. |
-| app/legacy-java | **CI build** (see Actions) | `mvn -B package` with Temurin 8. Unproven: H2 in PostgreSQL mode for tests, Thymeleaf template, dependency overrides in pom, tests' servlet context path, WAR deploy on Tomcat 9 at `/loyalty`. |
+| app/legacy-dotnet | **Builds in CI** (GitHub Actions green) | `msbuild` / `build-legacy-dotnet.yml` on windows-latest. Unproven: .NET 4.8 targeting pack on runner, `Microsoft.Web.Infrastructure` and other package versions in packages.config, FileSystem publish profile/zip layout, WCF `webHttpBinding` REST health endpoint. |
+| app/legacy-java | **Builds in CI** (GitHub Actions green) | `mvn -B package` with Temurin 8. Unproven: H2 in PostgreSQL mode for tests, Thymeleaf template, dependency overrides in pom, tests' servlet context path, WAR deploy on Tomcat 9 at `/loyalty`. |
 | app/modern | **Builds** | `dotnet build` passes. `docker compose up` not tried. |
 | Workflows | **Never run** | Reusable-workflow calls in `release.yml`; artifact names must match the 7 asset names. |
 | Docs | Reviewed by reading only | Items marked *verify* in docs. Known conflicts called out in docs: Catalyst agent **preview vs GA**; App Service Managed Instance preview status; plan originally said SQL 2019, lab uses **SQL Server 2016** (end-of-support story). Cost numbers in README are estimates. |
