@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "3574270616019659608"
+      "templateHash": "2589145030213655354"
     },
     "name": "ModernHotel Catalyst Lab",
     "description": "Nested Hyper-V \"on-prem\" hotel estate for Azure Catalyst + GitHub Copilot modernization labs."
@@ -54,12 +54,17 @@
       "allowedValues": [
         "Standard_E16s_v5",
         "Standard_E16ds_v5",
+        "Standard_E16s_v4",
+        "Standard_E16ds_v4",
+        "Standard_E16s_v3",
         "Standard_E20s_v5",
         "Standard_E20ds_v5",
         "Standard_E32s_v5",
         "Standard_E32ds_v5",
         "Standard_D32s_v5",
-        "Standard_D32ds_v5"
+        "Standard_D32ds_v5",
+        "Standard_D32s_v4",
+        "Standard_D32s_v3"
       ],
       "metadata": {
         "description": "Hyper-V host size. Must support nested virtualization and Gen1 images, with >= 128 GB RAM for the full estate + appliance. (Dv6/Ev6 are Gen2/NVMe-only and are not offered.)"
@@ -170,9 +175,58 @@
       "metadata": {
         "description": "Optional Entra object ID of the lab user; grants Key Vault Secrets User to read lab-admin-password."
       }
+    },
+    "catalystProjectLocation": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Region for the Azure Catalyst (Migrate) project. Leave empty to use the lab region when supported, otherwise Central US. The project only stores metadata, so it can live in a different region from the VMs."
+      }
     }
   },
   "variables": {
+    "catalystProjectRegions": [
+      "centralus",
+      "westus2",
+      "canadacentral",
+      "brazilsouth",
+      "mexicocentral",
+      "chilecentral",
+      "northeurope",
+      "westeurope",
+      "uksouth",
+      "ukwest",
+      "francecentral",
+      "germanywestcentral",
+      "switzerlandnorth",
+      "norwayeast",
+      "swedencentral",
+      "polandcentral",
+      "italynorth",
+      "spaincentral",
+      "austriaeast",
+      "belgiumcentral",
+      "denmarkeast",
+      "eastasia",
+      "southeastasia",
+      "japaneast",
+      "japanwest",
+      "koreacentral",
+      "koreasouth",
+      "centralindia",
+      "southindia",
+      "jioindiawest",
+      "australiaeast",
+      "australiasoutheast",
+      "newzealandnorth",
+      "indonesiacentral",
+      "malaysiawest",
+      "uaenorth",
+      "qatarcentral",
+      "israelcentral",
+      "southafricanorth"
+    ],
+    "migrateProjectLocation": "[if(not(empty(parameters('catalystProjectLocation'))), parameters('catalystProjectLocation'), if(contains(variables('catalystProjectRegions'), toLower(parameters('location'))), parameters('location'), 'centralus'))]",
     "tags": "[union(createObject('workload', 'modernhotel-catalyst-lab', 'lab-purpose', 'azure-catalyst-migration-demo'), if(empty(parameters('environmentName')), createObject(), createObject('azd-env-name', parameters('environmentName'))))]"
   },
   "resources": [
@@ -694,6 +748,9 @@
           "location": {
             "value": "[parameters('location')]"
           },
+          "migrateProjectLocation": {
+            "value": "[variables('migrateProjectLocation')]"
+          },
           "namePrefix": {
             "value": "[parameters('namePrefix')]"
           },
@@ -717,7 +774,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "17745763531242561851"
+              "templateHash": "16146413690316740760"
             }
           },
           "parameters": {
@@ -725,6 +782,13 @@
               "type": "string",
               "metadata": {
                 "description": "Azure region."
+              }
+            },
+            "migrateProjectLocation": {
+              "type": "string",
+              "defaultValue": "[parameters('location')]",
+              "metadata": {
+                "description": "Region for the Azure Catalyst (Migrate) project. It is metadata only and may differ from the lab region."
               }
             },
             "namePrefix": {
@@ -851,7 +915,7 @@
               "type": "Microsoft.Migrate/migrateProjects",
               "apiVersion": "2023-01-01",
               "name": "[format('migr-{0}', parameters('namePrefix'))]",
-              "location": "[parameters('location')]",
+              "location": "[parameters('migrateProjectLocation')]",
               "tags": "[union(parameters('tags'), createObject('Migrate Project', format('migr-{0}', parameters('namePrefix'))))]",
               "properties": {
                 "publicNetworkAccess": "Enabled"

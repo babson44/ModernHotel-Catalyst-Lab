@@ -4,6 +4,9 @@
 @description('Azure region.')
 param location string
 
+@description('Region for the Azure Catalyst (Migrate) project. It is metadata only and may differ from the lab region.')
+param migrateProjectLocation string = location
+
 @description('Short prefix used in resource names.')
 param namePrefix string
 
@@ -93,7 +96,7 @@ resource kvDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview
 // You can also create a fresh project in the portal (required for the Collector import path).
 resource migrateProject 'Microsoft.Migrate/migrateProjects@2023-01-01' = {
   name: 'migr-${namePrefix}'
-  location: location
+  location: migrateProjectLocation
   tags: union(tags, {
     'Migrate Project': 'migr-${namePrefix}'
   })

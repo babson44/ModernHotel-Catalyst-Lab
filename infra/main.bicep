@@ -31,12 +31,17 @@ param adminPassword string
 @allowed([
   'Standard_E16s_v5'
   'Standard_E16ds_v5'
+  'Standard_E16s_v4'
+  'Standard_E16ds_v4'
+  'Standard_E16s_v3'
   'Standard_E20s_v5'
   'Standard_E20ds_v5'
   'Standard_E32s_v5'
   'Standard_E32ds_v5'
   'Standard_D32s_v5'
   'Standard_D32ds_v5'
+  'Standard_D32s_v4'
+  'Standard_D32s_v3'
 ])
 param hostVmSize string = 'Standard_E16s_v5'
 
@@ -91,6 +96,20 @@ param _artifactsLocationSasToken string = ''
 @description('Optional Entra object ID of the lab user; grants Key Vault Secrets User to read lab-admin-password.')
 param userPrincipalId string = ''
 
+@description('Region for the Azure Catalyst (Migrate) project. Leave empty to use the lab region when supported, otherwise Central US. The project only stores metadata, so it can live in a different region from the VMs.')
+param catalystProjectLocation string = ''
+
+// Regions that accept Microsoft.Migrate/migrateProjects (East US, East US 2, West US, West US 3, South Central US ... do not).
+var catalystProjectRegions = [
+  'centralus', 'westus2', 'canadacentral', 'brazilsouth', 'mexicocentral', 'chilecentral'
+  'northeurope', 'westeurope', 'uksouth', 'ukwest', 'francecentral', 'germanywestcentral', 'switzerlandnorth'
+  'norwayeast', 'swedencentral', 'polandcentral', 'italynorth', 'spaincentral', 'austriaeast', 'belgiumcentral', 'denmarkeast'
+  'eastasia', 'southeastasia', 'japaneast', 'japanwest', 'koreacentral', 'koreasouth', 'centralindia', 'southindia', 'jioindiawest'
+  'australiaeast', 'australiasoutheast', 'newzealandnorth', 'indonesiacentral', 'malaysiawest'
+  'uaenorth', 'qatarcentral', 'israelcentral', 'southafricanorth'
+]
+var migrateProjectLocation = !empty(catalystProjectLocation) ? catalystProjectLocation : (contains(catalystProjectRegions, toLower(location)) ? location : 'centralus')
+
 var tags = union({
   workload: 'modernhotel-catalyst-lab'
   'lab-purpose': 'azure-catalyst-migration-demo'
@@ -112,6 +131,7 @@ module platform 'modules/platform.bicep' = {
   name: 'platform'
   params: {
     location: location
+    migrateProjectLocation: migrateProjectLocation
     namePrefix: namePrefix
     adminPassword: adminPassword
     userPrincipalId: userPrincipalId

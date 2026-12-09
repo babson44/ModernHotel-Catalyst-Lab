@@ -111,7 +111,7 @@ Expensive targets are **never** pre-created. See [targets/README.md](targets/REA
   ```
 
   (Bash: `./scripts/register-resource-providers.sh <subscription-id>`)
-* Region: a region in an **Azure Migrate project geography** that supports nested virtualization for ESv5, for example **Central US** or **West US 2**.
+* Region: a region in an **Azure Migrate project geography** that supports nested virtualization for ESv5, for example **Central US** or **West US 2**. Check that your subscription can create VMs there: `az vm list-skus -l <region> --size Standard_E16s_v5 --all -o table` must show no `NotAvailableForSubscription` restriction (many internal/MCAPS subscriptions are blocked in East US). The Catalyst project is automatically placed in Central US if the lab region doesn't support it (override with `catalystProjectLocation`).
 
 ### 2. Deploy
 
