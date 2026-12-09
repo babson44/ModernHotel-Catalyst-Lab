@@ -1,0 +1,104 @@
+# 07 – SQL Server 2016 → Azure SQL Managed Instance
+
+> **Goal:** move `HotelDb` from the out-of-support SQL Server 2016 on `hotel-sql` to **Azure SQL Managed Instance** (offline, backup/restore via Azure Database Migration Service), after comparing all SQL targets in Catalyst.
+> **Time:** 45–60 min hands-on **+ 4–6 h** for the first SQL MI deployment (start it early!).
+> **Product:** Azure Catalyst (formerly Azure Migrate).
+
+| ← Prev | [06b](06b-agent-based-physical.md) | Next → | [08 – .NET → App Service](08-dotnet-to-appservice-copilot.md) |
+|---|---|---|---|
+
+## Feature status
+
+| Capability | Status |
+|---|---|
+| Azure SQL assessment (MI, SQL DB incl. Hyperscale, SQL on Azure VM) | GA – verify Hyperscale appears as a recommended tier |
+| DMS offline migration to SQL MI (Azure portal) | GA |
+| Starting the SQL MI migration from a Catalyst wave | Verify in portal (fallback: start DMS directly – step D) |
+
+## Lab values
+
+| Item | Value |
+|---|---|
+| Source | `hotel-sql` 192.168.10.13, SQL Server **2016 SP3 Express**, instance `MSSQLSERVER`, DB `HotelDb` |
+| App login | `hotel_app` – password in Key Vault `hotel-sql-app-password` |
+| Consumers | hotel-web (.11) and hotel-svc (.12) via `hotel-sql.modernhotel.lab` |
+| Target subnet | `vnet-lz-<prefix>` / `snet-sqlmi` 10.20.16.0/24 (delegated, NSG + route table ready) |
+| End of support | SQL Server 2016 extended support ended **14 July 2026** |
+
+## Steps
+
+### A. Deploy the target (start first – takes hours)
+
+```bash
+az deployment group create -g <rg> \
+  -f targets/sqlmi.bicep \
+  -p namePrefix=<prefix> administratorLoginPassword='<lab password>'
+```
+
+Parameter names: see [targets/README.md](../targets/README.md). ⚠️ First MI in a subnet takes **~4–6 h**; General Purpose 4 vCores costs **hundreds of US$/month** – delete it after the demo.
+
+### B. Compare targets in Catalyst
+
+From [04 §C](04-assess-business-case.md#c-azure-sql-assessment) open the Azure SQL assessment (*Recommended*):
+
+| Target | Pros for HotelDb | Cons |
+|---|---|---|
+| **SQL Managed Instance** ✅ chosen | Near 100 % compatibility, VNet-native, backup/restore migration | Deploy time, minimum cost |
+| Azure SQL Database / **Hyperscale** | Serverless/Hyperscale scale, cheapest for small DB | Cross-DB/agent features differ |
+| SQL Server on Azure VM | Full control, free ESUs (verify current terms) | You still patch the OS/SQL |
+
+### C. Back up the source
+
+1. From the host: `mstsc /v:192.168.10.13` → `labadmin`.
+2. Elevated PowerShell on hotel-sql:
+   ```powershell
+   New-Item -ItemType Directory C:\Backups -Force | Out-Null
+   sqlcmd -S localhost -E -Q "BACKUP DATABASE HotelDb TO DISK='C:\Backups\HotelDb.bak' WITH CHECKSUM, INIT"
+   ```
+3. Create a storage account + container `hoteldb-backups` (portal or `az storage account create` / `az storage container create`) and upload `HotelDb.bak` – e.g. copy `\\hotel-sql\C$\Backups\HotelDb.bak` to the host and use the portal **Storage browser → Upload** in Edge.
+
+### D. Migrate (offline)
+
+1. **Preferred:** Catalyst project → SQL Server instance `hotel-sql\MSSQLSERVER` (or Wave 1 from [05](05-wave-planning.md)) → **Migrate** → *Azure SQL Managed Instance* (verify labels).
+2. **Fallback:** Portal → **Azure Database Migration Service** → Create (Azure SQL migration) → **New migration** → source SQL Server, target Azure SQL Managed Instance, mode **Offline**, backup location **Azure Blob Storage** (`hoteldb-backups`), last backup file `HotelDb.bak`.
+3. Target database name `HotelDb` → start. Status **Succeeded** in a few minutes.
+
+### E. Recreate the login and fix the user
+
+Connect to the MI (from the host via peering, SSMS or `sqlcmd -S <mi-fqdn> -U labadmin`):
+
+```sql
+CREATE LOGIN hotel_app WITH PASSWORD = '<value of hotel-sql-app-password>';
+USE HotelDb;
+ALTER USER hotel_app WITH LOGIN = hotel_app;   -- re-map orphaned user
+```
+
+### F. Repoint the apps
+
+On **hotel-web** and **hotel-svc** (`mstsc /v:192.168.10.11` / `.12`), edit `Web.config` connection string `HotelDb`:
+
+```xml
+<add name="HotelDb" providerName="System.Data.SqlClient"
+     connectionString="Data Source=<mi-name>.<dns-zone>.database.windows.net;Initial Catalog=HotelDb;User ID=hotel_app;Password=<secret>;Encrypt=True;" />
+```
+
+Then `iisreset`. Nested guests reach the MI through WinNAT → host → VNet peering; `AllowVnetInBound` on the MI NSG covers peered VNets.
+
+Verify: `http://hotel-web.modernhotel.lab/health` → `OK`, reservations page lists the 20 seeded reservations.
+
+📸 *Screenshot placeholder: DMS migration Succeeded + hotel-web reservations page served from SQL MI.*
+
+## Expected result
+
+`HotelDb` runs on SQL MI; legacy apps use it unchanged except the connection string; Catalyst shows the SQL instance as migrated.
+
+## Cleanup / cost
+
+Delete the SQL MI (`az sql mi delete`) and the DMS + storage account. Deleting the subnet's virtual cluster can take an extra hour.
+
+## Learn
+
+- [SQL Server → SQL MI migration overview](https://learn.microsoft.com/azure/azure-sql/migration-guides/managed-instance/sql-server-to-managed-instance-overview)
+- [DMS: SQL Server → SQL MI offline (portal)](https://learn.microsoft.com/azure/dms/tutorial-sql-server-managed-instance-offline-ads)
+- [Azure SQL assessment in Catalyst](https://learn.microsoft.com/azure/migrate/concepts-azure-sql-assessment-calculation)
+- [SQL MI quickstart (deployment time)](https://learn.microsoft.com/azure/azure-sql/managed-instance/instance-create-quickstart)

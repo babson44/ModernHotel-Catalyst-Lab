@@ -1,0 +1,8 @@
+Name,Config status,Address,Accessible,Type,# VMs,Capacity MiB,Provisioned MiB,In Use MiB,Free MiB,Free %,SIOC enabled,Cluster name,# Hosts,Hosts,Block size,Major Version,Object ID
+DS-PROD01-VMFS,green,naa.6000c29a1f3b2c4d5e6f708192a3b401,True,VMFS,12,4194304,1437696,742400,3451904,82,False,CL-PROD-01,3,"esx01.grandazure.local, esx02.grandazure.local, esx03.grandazure.local",1,6,datastore-301
+DS-PROD02-VMFS,green,naa.6000c29a1f3b2c4d5e6f708192a3b402,True,VMFS,3,2097152,847872,510976,1586176,76,False,CL-PROD-02,3,"esx04.grandazure.local, esx05.grandazure.local, esx06.grandazure.local",1,6,datastore-302
+DS-SQL-VMFS,green,naa.6000c29a1f3b2c4d5e6f708192a3b403,True,VMFS,3,4194304,2416640,1718272,2476032,59,True,CL-PROD-02,3,"esx04.grandazure.local, esx05.grandazure.local, esx06.grandazure.local",1,6,datastore-303
+DS-FILES-VMFS,yellow,naa.6000c29a1f3b2c4d5e6f708192a3b404,True,VMFS,2,4194304,3325952,2391040,1803264,43,False,CL-PROD-02,3,"esx04.grandazure.local, esx05.grandazure.local, esx06.grandazure.local",1,6,datastore-304
+DS-MGMT-VMFS,green,naa.6000c29a1f3b2c4d5e6f708192a3b405,True,VMFS,8,2097152,1101824,598016,1499136,71,False,CL-MGMT,2,"esx07.grandazure.local, esx08.grandazure.local",1,6,datastore-305
+DS-BACKUP-NFS,green,gah-nas01.grandazure.local:/vol/vmbackup,True,NFS,1,8388608,4194304,3389440,4999168,60,False,CL-MGMT,2,"esx07.grandazure.local, esx08.grandazure.local",,3,datastore-306
+DS-PCI-VMFS,green,naa.6000c29a1f3b2c4d5e6f708192a3b407,True,VMFS,2,1048576,495616,287744,760832,73,False,CL-PCI,2,"esx09.grandazure.local, esx10.grandazure.local",1,6,datastore-307

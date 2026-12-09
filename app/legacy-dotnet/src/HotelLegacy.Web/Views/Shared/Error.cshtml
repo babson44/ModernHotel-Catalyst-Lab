@@ -1,0 +1,14 @@
+@model System.Web.Mvc.HandleErrorInfo
+@{
+    ViewBag.Title = "Error";
+}
+
+<h1 class="text-danger">Error.</h1>
+<h2 class="text-danger">An error occurred while processing your request.</h2>
+@if (Model != null)
+{
+    <p class="text-muted">
+        Controller: @Model.ControllerName &middot; Action: @Model.ActionName &middot; @Model.Exception.GetType().Name
+    </p>
+}
+<p>If the hotel database is unreachable, check the <code>HotelDb</code> connection string or switch <code>HotelDataMode</code> to <code>Xml</code>.</p>

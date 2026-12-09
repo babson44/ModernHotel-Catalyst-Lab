@@ -1,0 +1,44 @@
+@model Reservation
+@{
+    ViewBag.Title = "Reservation #" + Model.Id;
+}
+
+<div class="page-header">
+    <h1>Reservation #@Model.Id <small><span class="label status-@Model.Status.ToString().ToLowerInvariant()">@Model.Status</span></small></h1>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <dl class="dl-horizontal">
+            <dt>Guest</dt>
+            <dd>@Html.ActionLink(Model.GuestName ?? ("Guest " + Model.GuestId), "Details", "Guests", new { id = Model.GuestId }, null) <small class="text-muted">@Model.GuestEmail</small></dd>
+            <dt>Room</dt>
+            <dd>@Html.ActionLink(Model.RoomNumber ?? ("#" + Model.RoomId), "Details", "Rooms", new { id = Model.RoomId }, null) <small class="text-muted">@Model.RoomType</small></dd>
+            <dt>Check-in</dt>
+            <dd>@Model.CheckInDate.ToString("dddd, MMMM d, yyyy")</dd>
+            <dt>Check-out</dt>
+            <dd>@Model.CheckOutDate.ToString("dddd, MMMM d, yyyy")</dd>
+            <dt>Nights</dt>
+            <dd>@Model.Nights</dd>
+            <dt>Party</dt>
+            <dd>@Model.Adults adult(s), @Model.Children child(ren)</dd>
+            <dt>Total</dt>
+            <dd><strong>@LegacyContext.FormatMoney(Model.TotalAmount)</strong></dd>
+            <dt>Special requests</dt>
+            <dd>@(string.IsNullOrEmpty(Model.SpecialRequests) ? "-" : Model.SpecialRequests)</dd>
+            <dt>Booked</dt>
+            <dd>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+            @if (Model.ActualCheckIn.HasValue)
+            {
+                <dt>Actual check-in</dt>
+                <dd>@Model.ActualCheckIn.Value.ToString("yyyy-MM-dd HH:mm")</dd>
+            }
+            @if (Model.ActualCheckOut.HasValue)
+            {
+                <dt>Actual check-out</dt>
+                <dd>@Model.ActualCheckOut.Value.ToString("yyyy-MM-dd HH:mm")</dd>
+            }
+        </dl>
+        @Html.ActionLink("Back to reservations", "Index", null, new { @class = "btn btn-default" })
+    </div>
+</div>

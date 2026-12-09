@@ -1,0 +1,109 @@
+@model DashboardViewModel
+@{
+    ViewBag.Title = "Dashboard";
+}
+
+<div class="page-header">
+    <h1>@Model.HotelName <small>Front desk dashboard &middot; business date @Model.BusinessDate.ToString("dddd, MMMM d, yyyy")</small></h1>
+</div>
+
+<div class="row">
+    <div class="col-sm-3">
+        <div class="panel panel-primary kpi">
+            <div class="panel-heading">Occupancy</div>
+            <div class="panel-body">
+                <span class="kpi-value">@Model.OccupancyPercent.ToString("0.#")%</span>
+                <span class="kpi-sub">@Model.OccupiedRooms of @Model.TotalRooms rooms</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-3">
+        <div class="panel panel-success kpi">
+            <div class="panel-heading">Realized revenue</div>
+            <div class="panel-body">
+                <span class="kpi-value">@LegacyContext.FormatMoney(Model.RealizedRevenue)</span>
+                <span class="kpi-sub">ADR @LegacyContext.FormatMoney(Model.AverageDailyRate)</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-3">
+        <div class="panel panel-info kpi">
+            <div class="panel-heading">On the books</div>
+            <div class="panel-body">
+                <span class="kpi-value">@LegacyContext.FormatMoney(Model.PipelineRevenue)</span>
+                <span class="kpi-sub">pending + confirmed</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-3">
+        <div class="panel panel-default kpi">
+            <div class="panel-heading">Guests / reservations</div>
+            <div class="panel-body">
+                <span class="kpi-value">@Model.TotalGuests / @Model.TotalReservations</span>
+                <span class="kpi-sub">@ViewBag.ActiveRooms active rooms</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <h3>Upcoming arrivals <small>next 14 days</small></h3>
+        @if (Model.UpcomingArrivals.Count == 0)
+        {
+            <p class="text-muted">No arrivals scheduled.</p>
+        }
+        else
+        {
+            <table class="table table-striped table-condensed">
+                <thead>
+                    <tr><th>#</th><th>Arrival</th><th>Nights</th><th>Guest</th><th>Room</th><th>Status</th><th class="text-right">Total</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.UpcomingArrivals)
+                    {
+                        <tr>
+                            <td>@Html.ActionLink(r.Id.ToString(), "Details", "Reservations", new { id = r.Id }, null)</td>
+                            <td>@r.CheckInDate.ToString("yyyy-MM-dd")</td>
+                            <td>@r.Nights</td>
+                            <td>@r.GuestName</td>
+                            <td>@r.RoomNumber <small class="text-muted">@r.RoomType</small></td>
+                            <td><span class="label status-@r.Status.ToString().ToLowerInvariant()">@r.Status</span></td>
+                            <td class="text-right">@LegacyContext.FormatMoney(r.TotalAmount)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+    <div class="col-md-5">
+        <h3>In house</h3>
+        @if (Model.InHouse.Count == 0)
+        {
+            <p class="text-muted">No guests currently checked in.</p>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var r in Model.InHouse)
+                {
+                    <li class="list-group-item">
+                        <span class="badge">out @r.CheckOutDate.ToString("MMM d")</span>
+                        <strong>@r.RoomNumber</strong> &middot; @r.GuestName
+                    </li>
+                }
+            </ul>
+        }
+
+        <h3>Reservations by status</h3>
+        <table class="table table-condensed">
+            @foreach (var kv in Model.StatusCounts)
+            {
+                <tr>
+                    <td>@Html.ActionLink(kv.Key, "Index", "Reservations", new { status = kv.Key }, null)</td>
+                    <td class="text-right">@kv.Value</td>
+                </tr>
+            }
+        </table>
+    </div>
+</div>

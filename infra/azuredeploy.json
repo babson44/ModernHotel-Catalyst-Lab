@@ -1,0 +1,1858 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "3574270616019659608"
+    },
+    "name": "ModernHotel Catalyst Lab",
+    "description": "Nested Hyper-V \"on-prem\" hotel estate for Azure Catalyst + GitHub Copilot modernization labs."
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Azure region. Use a region in a US Catalyst project geography (e.g. centralus, westus2) that has Esv5 capacity."
+      }
+    },
+    "namePrefix": {
+      "type": "string",
+      "defaultValue": "mhcat",
+      "minLength": 3,
+      "maxLength": 8,
+      "metadata": {
+        "description": "Short lowercase prefix used in resource names."
+      }
+    },
+    "environmentName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional azd environment name (tagging only)."
+      }
+    },
+    "adminUsername": {
+      "type": "string",
+      "defaultValue": "labadmin",
+      "metadata": {
+        "description": "Admin user name for the host, nested guests and physical server."
+      }
+    },
+    "adminPassword": {
+      "type": "securestring",
+      "minLength": 12,
+      "metadata": {
+        "description": "Admin password (12+ chars, complex). Stored in Key Vault as lab-admin-password; never written to disk in clear text."
+      }
+    },
+    "hostVmSize": {
+      "type": "string",
+      "defaultValue": "Standard_E16s_v5",
+      "allowedValues": [
+        "Standard_E16s_v5",
+        "Standard_E16ds_v5",
+        "Standard_E20s_v5",
+        "Standard_E20ds_v5",
+        "Standard_E32s_v5",
+        "Standard_E32ds_v5",
+        "Standard_D32s_v5",
+        "Standard_D32ds_v5"
+      ],
+      "metadata": {
+        "description": "Hyper-V host size. Must support nested virtualization and Gen1 images, with >= 128 GB RAM for the full estate + appliance. (Dv6/Ev6 are Gen2/NVMe-only and are not offered.)"
+      }
+    },
+    "hostDataDiskSizeGB": {
+      "type": "int",
+      "defaultValue": 1024,
+      "minValue": 512,
+      "maxValue": 4095,
+      "metadata": {
+        "description": "Host data disk size in GB (nested VHDX files, ISO/VHD media, appliance)."
+      }
+    },
+    "autoShutdownEnabled": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable daily auto-shutdown of the host and physical-server VMs."
+      }
+    },
+    "autoShutdownTime": {
+      "type": "string",
+      "defaultValue": "1900",
+      "metadata": {
+        "description": "Auto-shutdown time (HHmm, 24h)."
+      }
+    },
+    "autoShutdownTimeZone": {
+      "type": "string",
+      "defaultValue": "UTC",
+      "metadata": {
+        "description": "Auto-shutdown time zone (Windows time zone ID, e.g. UTC, Pacific Standard Time, W. Europe Standard Time)."
+      }
+    },
+    "deployBastion": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy Azure Bastion (Standard). Required to reach the host unless you have other connectivity."
+      }
+    },
+    "deployPhysicalServer": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy the optional \"physical\" server hotel-legacy-phys (agent-based migration scenario)."
+      }
+    },
+    "physicalServerVmSize": {
+      "type": "string",
+      "defaultValue": "Standard_B2ms",
+      "allowedValues": [
+        "Standard_B2ms",
+        "Standard_B2s",
+        "Standard_D2s_v5",
+        "Standard_D2as_v5"
+      ],
+      "metadata": {
+        "description": "Size of the simulated physical server."
+      }
+    },
+    "deployRecoveryVault": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy a Recovery Services vault."
+      }
+    },
+    "peerLandingZone": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Peer the on-prem VNet with the landing-zone VNet (simulates hybrid connectivity)."
+      }
+    },
+    "appReleaseRepo": {
+      "type": "string",
+      "defaultValue": "babson44/ModernHotel-Catalyst-Lab",
+      "metadata": {
+        "description": "GitHub repo (owner/name) whose Releases provide the prebuilt app packages."
+      }
+    },
+    "appReleaseTag": {
+      "type": "string",
+      "defaultValue": "v0.1.0",
+      "metadata": {
+        "description": "Release tag whose assets are installed into the nested guests."
+      }
+    },
+    "_artifactsLocation": {
+      "type": "string",
+      "defaultValue": "https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.0/",
+      "metadata": {
+        "description": "Base URI of the repo content used to fetch scripts (must end with /). Pinned to a release tag by default."
+      }
+    },
+    "_artifactsLocationSasToken": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "SAS token for _artifactsLocation (leave empty for public GitHub)."
+      }
+    },
+    "userPrincipalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional Entra object ID of the lab user; grants Key Vault Secrets User to read lab-admin-password."
+      }
+    }
+  },
+  "variables": {
+    "tags": "[union(createObject('workload', 'modernhotel-catalyst-lab', 'lab-purpose', 'azure-catalyst-migration-demo'), if(empty(parameters('environmentName')), createObject(), createObject('azd-env-name', parameters('environmentName'))))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "network",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "namePrefix": {
+            "value": "[parameters('namePrefix')]"
+          },
+          "peerLandingZone": {
+            "value": "[parameters('peerLandingZone')]"
+          },
+          "tags": {
+            "value": "[variables('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "16004848287099176670"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region."
+              }
+            },
+            "namePrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "Short prefix used in resource names."
+              }
+            },
+            "peerLandingZone": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Peer the on-prem VNet with the landing-zone VNet (simulates ExpressRoute/VPN connectivity)."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags applied to all resources."
+              }
+            }
+          },
+          "variables": {
+            "onpremVnetName": "[format('vnet-onprem-{0}', parameters('namePrefix'))]",
+            "lzVnetName": "[format('vnet-lz-{0}', parameters('namePrefix'))]",
+            "onpremSecurityRules": [
+              {
+                "name": "Allow-Bastion-RDP-SSH",
+                "properties": {
+                  "priority": 100,
+                  "direction": "Inbound",
+                  "access": "Allow",
+                  "protocol": "Tcp",
+                  "sourceAddressPrefix": "10.10.250.0/26",
+                  "sourcePortRange": "*",
+                  "destinationAddressPrefix": "*",
+                  "destinationPortRanges": [
+                    "3389",
+                    "22"
+                  ]
+                }
+              },
+              {
+                "name": "Allow-Lab-VNets",
+                "properties": {
+                  "priority": 200,
+                  "direction": "Inbound",
+                  "access": "Allow",
+                  "protocol": "*",
+                  "sourceAddressPrefixes": [
+                    "10.10.0.0/16",
+                    "10.20.0.0/16"
+                  ],
+                  "sourcePortRange": "*",
+                  "destinationAddressPrefix": "*",
+                  "destinationPortRange": "*"
+                }
+              },
+              {
+                "name": "Deny-Internet-Inbound",
+                "properties": {
+                  "priority": 4000,
+                  "direction": "Inbound",
+                  "access": "Deny",
+                  "protocol": "*",
+                  "sourceAddressPrefix": "Internet",
+                  "sourcePortRange": "*",
+                  "destinationAddressPrefix": "*",
+                  "destinationPortRange": "*"
+                }
+              }
+            ]
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2024-05-01",
+              "name": "[format('pip-ng-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static",
+                "publicIPAddressVersion": "IPv4"
+              }
+            },
+            {
+              "type": "Microsoft.Network/natGateways",
+              "apiVersion": "2024-05-01",
+              "name": "[format('ng-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "idleTimeoutInMinutes": 10,
+                "publicIpAddresses": [
+                  {
+                    "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-ng-{0}', parameters('namePrefix')))]"
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-ng-{0}', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('nsg-hyperv-host-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "securityRules": "[variables('onpremSecurityRules')]"
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('nsg-physical-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "securityRules": "[variables('onpremSecurityRules')]"
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('nsg-replication-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "securityRules": "[variables('onpremSecurityRules')]"
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('nsg-lz-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "securityRules": [
+                  {
+                    "name": "Allow-Lab-VNets",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "*",
+                      "sourceAddressPrefixes": [
+                        "10.10.0.0/16",
+                        "10.20.0.0/16"
+                      ],
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "*",
+                      "destinationPortRange": "*"
+                    }
+                  },
+                  {
+                    "name": "Deny-Internet-Inbound",
+                    "properties": {
+                      "priority": 4000,
+                      "direction": "Inbound",
+                      "access": "Deny",
+                      "protocol": "*",
+                      "sourceAddressPrefix": "Internet",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "*",
+                      "destinationPortRange": "*"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('nsg-sqlmi-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "securityRules": [
+                  {
+                    "name": "Allow-Lab-VNets-TDS",
+                    "properties": {
+                      "priority": 1000,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefixes": [
+                        "10.10.0.0/16",
+                        "10.20.0.0/16"
+                      ],
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "10.20.16.0/24",
+                      "destinationPortRanges": [
+                        "1433",
+                        "11000-11999"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/routeTables",
+              "apiVersion": "2024-05-01",
+              "name": "[format('rt-sqlmi-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "disableBgpRoutePropagation": false
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2024-05-01",
+              "name": "[variables('onpremVnetName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "10.10.0.0/16"
+                  ]
+                },
+                "subnets": [
+                  {
+                    "name": "snet-hyperv-host",
+                    "properties": {
+                      "addressPrefix": "10.10.1.0/24",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-hyperv-host-{0}', parameters('namePrefix')))]"
+                      },
+                      "natGateway": {
+                        "id": "[resourceId('Microsoft.Network/natGateways', format('ng-{0}', parameters('namePrefix')))]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "snet-physical",
+                    "properties": {
+                      "addressPrefix": "10.10.2.0/24",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-physical-{0}', parameters('namePrefix')))]"
+                      },
+                      "natGateway": {
+                        "id": "[resourceId('Microsoft.Network/natGateways', format('ng-{0}', parameters('namePrefix')))]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "snet-replication",
+                    "properties": {
+                      "addressPrefix": "10.10.3.0/24",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-replication-{0}', parameters('namePrefix')))]"
+                      },
+                      "natGateway": {
+                        "id": "[resourceId('Microsoft.Network/natGateways', format('ng-{0}', parameters('namePrefix')))]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "AzureBastionSubnet",
+                    "properties": {
+                      "addressPrefix": "10.10.250.0/26"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/natGateways', format('ng-{0}', parameters('namePrefix')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-hyperv-host-{0}', parameters('namePrefix')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-physical-{0}', parameters('namePrefix')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-replication-{0}', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2024-05-01",
+              "name": "[variables('lzVnetName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "10.20.0.0/16"
+                  ]
+                },
+                "subnets": [
+                  {
+                    "name": "snet-migrated-vms",
+                    "properties": {
+                      "addressPrefix": "10.20.1.0/24",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-lz-{0}', parameters('namePrefix')))]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "snet-test-migration",
+                    "properties": {
+                      "addressPrefix": "10.20.2.0/24",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-lz-{0}', parameters('namePrefix')))]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "snet-appsvc-integration",
+                    "properties": {
+                      "addressPrefix": "10.20.3.0/24",
+                      "delegations": [
+                        {
+                          "name": "webapp",
+                          "properties": {
+                            "serviceName": "Microsoft.Web/serverFarms"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "snet-aca",
+                    "properties": {
+                      "addressPrefix": "10.20.4.0/23",
+                      "delegations": [
+                        {
+                          "name": "aca",
+                          "properties": {
+                            "serviceName": "Microsoft.App/environments"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "snet-aks",
+                    "properties": {
+                      "addressPrefix": "10.20.8.0/22",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-lz-{0}', parameters('namePrefix')))]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "snet-sqlmi",
+                    "properties": {
+                      "addressPrefix": "10.20.16.0/24",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-sqlmi-{0}', parameters('namePrefix')))]"
+                      },
+                      "routeTable": {
+                        "id": "[resourceId('Microsoft.Network/routeTables', format('rt-sqlmi-{0}', parameters('namePrefix')))]"
+                      },
+                      "delegations": [
+                        {
+                          "name": "sqlmi",
+                          "properties": {
+                            "serviceName": "Microsoft.Sql/managedInstances"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "snet-private-endpoints",
+                    "properties": {
+                      "addressPrefix": "10.20.20.0/24",
+                      "privateEndpointNetworkPolicies": "Disabled",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-lz-{0}', parameters('namePrefix')))]"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-lz-{0}', parameters('namePrefix')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-sqlmi-{0}', parameters('namePrefix')))]",
+                "[resourceId('Microsoft.Network/routeTables', format('rt-sqlmi-{0}', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "condition": "[parameters('peerLandingZone')]",
+              "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', variables('onpremVnetName'), 'peer-onprem-to-lz')]",
+              "properties": {
+                "remoteVirtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', variables('lzVnetName'))]"
+                },
+                "allowVirtualNetworkAccess": true,
+                "allowForwardedTraffic": true
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', variables('lzVnetName'))]",
+                "[resourceId('Microsoft.Network/virtualNetworks', variables('onpremVnetName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('peerLandingZone')]",
+              "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', variables('lzVnetName'), 'peer-lz-to-onprem')]",
+              "properties": {
+                "remoteVirtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', variables('onpremVnetName'))]"
+                },
+                "allowVirtualNetworkAccess": true,
+                "allowForwardedTraffic": true
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', variables('lzVnetName'))]",
+                "[resourceId('Microsoft.Network/virtualNetworks', variables('onpremVnetName'))]",
+                "[resourceId('Microsoft.Network/virtualNetworks/virtualNetworkPeerings', variables('onpremVnetName'), 'peer-onprem-to-lz')]"
+              ]
+            }
+          ],
+          "outputs": {
+            "onpremVnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', variables('onpremVnetName'))]"
+            },
+            "onpremVnetName": {
+              "type": "string",
+              "value": "[variables('onpremVnetName')]"
+            },
+            "lzVnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', variables('lzVnetName'))]"
+            },
+            "lzVnetName": {
+              "type": "string",
+              "value": "[variables('lzVnetName')]"
+            },
+            "hostSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/snet-hyperv-host', resourceId('Microsoft.Network/virtualNetworks', variables('onpremVnetName')))]"
+            },
+            "physicalSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/snet-physical', resourceId('Microsoft.Network/virtualNetworks', variables('onpremVnetName')))]"
+            },
+            "replicationSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/snet-replication', resourceId('Microsoft.Network/virtualNetworks', variables('onpremVnetName')))]"
+            },
+            "bastionSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/AzureBastionSubnet', resourceId('Microsoft.Network/virtualNetworks', variables('onpremVnetName')))]"
+            },
+            "natPublicIp": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', format('pip-ng-{0}', parameters('namePrefix'))), '2024-05-01').ipAddress]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "platform",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "namePrefix": {
+            "value": "[parameters('namePrefix')]"
+          },
+          "adminPassword": {
+            "value": "[parameters('adminPassword')]"
+          },
+          "userPrincipalId": {
+            "value": "[parameters('userPrincipalId')]"
+          },
+          "deployRecoveryVault": {
+            "value": "[parameters('deployRecoveryVault')]"
+          },
+          "tags": {
+            "value": "[variables('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "17745763531242561851"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region."
+              }
+            },
+            "namePrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "Short prefix used in resource names."
+              }
+            },
+            "adminPassword": {
+              "type": "securestring",
+              "metadata": {
+                "description": "Lab admin password, stored as Key Vault secret lab-admin-password."
+              }
+            },
+            "userPrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional Entra object ID of the user running the lab. Gets Key Vault Secrets User so they can read lab-admin-password."
+              }
+            },
+            "deployRecoveryVault": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Deploy a Recovery Services vault (used by Hyper-V replication / backup scenarios)."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags applied to all resources."
+              }
+            }
+          },
+          "variables": {
+            "uniq": "[take(uniqueString(resourceGroup().id, parameters('namePrefix')), 10)]",
+            "keyVaultName": "[format('kv-{0}-{1}', parameters('namePrefix'), variables('uniq'))]",
+            "keyVaultSecretsUserRoleId": "4633458b-17de-408a-b874-0445c86b69e6"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2023-09-01",
+              "name": "[format('log-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "sku": {
+                  "name": "PerGB2018"
+                },
+                "retentionInDays": 30
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2023-07-01",
+              "name": "[variables('keyVaultName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": {
+                  "family": "A",
+                  "name": "standard"
+                },
+                "enableRbacAuthorization": true,
+                "enableSoftDelete": true,
+                "softDeleteRetentionInDays": 7,
+                "publicNetworkAccess": "Enabled",
+                "networkAcls": {
+                  "defaultAction": "Allow",
+                  "bypass": "AzureServices"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', variables('keyVaultName'), 'lab-admin-password')]",
+              "properties": {
+                "value": "[parameters('adminPassword')]",
+                "contentType": "Lab admin password (labadmin on host, guests and physical server)"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('userPrincipalId')))]",
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+              "name": "[guid(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), parameters('userPrincipalId'), variables('keyVaultSecretsUserRoleId'))]",
+              "properties": {
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('keyVaultSecretsUserRoleId'))]",
+                "principalId": "[parameters('userPrincipalId')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+              "name": "to-log-analytics",
+              "properties": {
+                "workspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', format('log-{0}', parameters('namePrefix')))]",
+                "logs": [
+                  {
+                    "categoryGroup": "audit",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+                "[resourceId('Microsoft.OperationalInsights/workspaces', format('log-{0}', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Migrate/migrateProjects",
+              "apiVersion": "2023-01-01",
+              "name": "[format('migr-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[union(parameters('tags'), createObject('Migrate Project', format('migr-{0}', parameters('namePrefix'))))]",
+              "properties": {
+                "publicNetworkAccess": "Enabled"
+              }
+            },
+            {
+              "condition": "[parameters('deployRecoveryVault')]",
+              "type": "Microsoft.RecoveryServices/vaults",
+              "apiVersion": "2024-04-01",
+              "name": "[format('rsv-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "RS0",
+                "tier": "Standard"
+              },
+              "properties": {
+                "publicNetworkAccess": "Enabled"
+              }
+            }
+          ],
+          "outputs": {
+            "keyVaultName": {
+              "type": "string",
+              "value": "[variables('keyVaultName')]"
+            },
+            "keyVaultId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]"
+            },
+            "keyVaultUri": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), '2023-07-01').vaultUri]"
+            },
+            "logAnalyticsId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.OperationalInsights/workspaces', format('log-{0}', parameters('namePrefix')))]"
+            },
+            "logAnalyticsName": {
+              "type": "string",
+              "value": "[format('log-{0}', parameters('namePrefix'))]"
+            },
+            "migrateProjectName": {
+              "type": "string",
+              "value": "[format('migr-{0}', parameters('namePrefix'))]"
+            },
+            "migrateProjectId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Migrate/migrateProjects', format('migr-{0}', parameters('namePrefix')))]"
+            },
+            "recoveryVaultName": {
+              "type": "string",
+              "value": "[if(parameters('deployRecoveryVault'), format('rsv-{0}', parameters('namePrefix')), '')]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "condition": "[parameters('deployBastion')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "bastion",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "namePrefix": {
+            "value": "[parameters('namePrefix')]"
+          },
+          "subnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.bastionSubnetId.value]"
+          },
+          "tags": {
+            "value": "[variables('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "6722154068998727008"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region."
+              }
+            },
+            "namePrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "Short prefix used in resource names."
+              }
+            },
+            "subnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "AzureBastionSubnet resource ID."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags applied to all resources."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2024-05-01",
+              "name": "[format('pip-bas-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "type": "Microsoft.Network/bastionHosts",
+              "apiVersion": "2024-05-01",
+              "name": "[format('bas-{0}', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "enableTunneling": true,
+                "enableFileCopy": true,
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "subnet": {
+                        "id": "[parameters('subnetId')]"
+                      },
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-bas-{0}', parameters('namePrefix')))]"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-bas-{0}', parameters('namePrefix')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "bastionName": {
+              "type": "string",
+              "value": "[format('bas-{0}', parameters('namePrefix'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "hyperv-host",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "namePrefix": {
+            "value": "[parameters('namePrefix')]"
+          },
+          "vmSize": {
+            "value": "[parameters('hostVmSize')]"
+          },
+          "adminUsername": {
+            "value": "[parameters('adminUsername')]"
+          },
+          "adminPassword": {
+            "value": "[parameters('adminPassword')]"
+          },
+          "dataDiskSizeGB": {
+            "value": "[parameters('hostDataDiskSizeGB')]"
+          },
+          "subnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.hostSubnetId.value]"
+          },
+          "autoShutdownEnabled": {
+            "value": "[parameters('autoShutdownEnabled')]"
+          },
+          "autoShutdownTime": {
+            "value": "[parameters('autoShutdownTime')]"
+          },
+          "autoShutdownTimeZone": {
+            "value": "[parameters('autoShutdownTimeZone')]"
+          },
+          "tags": {
+            "value": "[variables('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "8306889111473664475"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region."
+              }
+            },
+            "namePrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "Short prefix used in resource names."
+              }
+            },
+            "vmSize": {
+              "type": "string",
+              "metadata": {
+                "description": "Host VM size. Must support nested virtualization (Dv5/Dsv5/Ev5/Esv5/Dv6/Ev6 families)."
+              }
+            },
+            "adminUsername": {
+              "type": "string",
+              "metadata": {
+                "description": "Admin user name."
+              }
+            },
+            "adminPassword": {
+              "type": "securestring",
+              "metadata": {
+                "description": "Admin password."
+              }
+            },
+            "dataDiskSizeGB": {
+              "type": "int",
+              "metadata": {
+                "description": "Size of the data disk that stores nested VHDX files and media (GB)."
+              }
+            },
+            "subnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Subnet resource ID for the host NIC."
+              }
+            },
+            "privateIp": {
+              "type": "string",
+              "defaultValue": "10.10.1.4",
+              "metadata": {
+                "description": "Static private IP of the host."
+              }
+            },
+            "autoShutdownEnabled": {
+              "type": "bool",
+              "metadata": {
+                "description": "Enable daily auto-shutdown."
+              }
+            },
+            "autoShutdownTime": {
+              "type": "string",
+              "metadata": {
+                "description": "Auto-shutdown time HHmm."
+              }
+            },
+            "autoShutdownTimeZone": {
+              "type": "string",
+              "metadata": {
+                "description": "Auto-shutdown time zone ID (Windows time zone name, e.g. UTC, Pacific Standard Time)."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags applied to all resources."
+              }
+            }
+          },
+          "variables": {
+            "vmName": "[format('vm-{0}-hv', parameters('namePrefix'))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2024-05-01",
+              "name": "[format('nic-{0}', variables('vmName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "enableAcceleratedNetworking": true,
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Static",
+                      "privateIPAddress": "[parameters('privateIp')]",
+                      "subnet": {
+                        "id": "[parameters('subnetId')]"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines",
+              "apiVersion": "2024-07-01",
+              "name": "[variables('vmName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "hardwareProfile": {
+                  "vmSize": "[parameters('vmSize')]"
+                },
+                "osProfile": {
+                  "computerName": "HV-HOST01",
+                  "adminUsername": "[parameters('adminUsername')]",
+                  "adminPassword": "[parameters('adminPassword')]",
+                  "windowsConfiguration": {
+                    "enableAutomaticUpdates": true,
+                    "provisionVMAgent": true,
+                    "timeZone": "UTC",
+                    "patchSettings": {
+                      "patchMode": "AutomaticByOS"
+                    }
+                  }
+                },
+                "storageProfile": {
+                  "imageReference": {
+                    "publisher": "MicrosoftWindowsServer",
+                    "offer": "WindowsServer",
+                    "sku": "2022-datacenter",
+                    "version": "latest"
+                  },
+                  "osDisk": {
+                    "name": "[format('osdisk-{0}', variables('vmName'))]",
+                    "createOption": "FromImage",
+                    "caching": "ReadWrite",
+                    "diskSizeGB": 256,
+                    "managedDisk": {
+                      "storageAccountType": "Premium_LRS"
+                    },
+                    "deleteOption": "Delete"
+                  },
+                  "dataDisks": [
+                    {
+                      "name": "[format('datadisk-{0}', variables('vmName'))]",
+                      "lun": 0,
+                      "createOption": "Empty",
+                      "diskSizeGB": "[parameters('dataDiskSizeGB')]",
+                      "caching": "None",
+                      "managedDisk": {
+                        "storageAccountType": "Premium_LRS"
+                      },
+                      "deleteOption": "Delete"
+                    }
+                  ]
+                },
+                "networkProfile": {
+                  "networkInterfaces": [
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('nic-{0}', variables('vmName')))]",
+                      "properties": {
+                        "deleteOption": "Delete"
+                      }
+                    }
+                  ]
+                },
+                "diagnosticsProfile": {
+                  "bootDiagnostics": {
+                    "enabled": true
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', format('nic-{0}', variables('vmName')))]"
+              ]
+            },
+            {
+              "condition": "[parameters('autoShutdownEnabled')]",
+              "type": "Microsoft.DevTestLab/schedules",
+              "apiVersion": "2018-09-15",
+              "name": "[format('shutdown-computevm-{0}', variables('vmName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "status": "Enabled",
+                "taskType": "ComputeVmShutdownTask",
+                "dailyRecurrence": {
+                  "time": "[parameters('autoShutdownTime')]"
+                },
+                "timeZoneId": "[parameters('autoShutdownTimeZone')]",
+                "targetResourceId": "[resourceId('Microsoft.Compute/virtualMachines', variables('vmName'))]",
+                "notificationSettings": {
+                  "status": "Disabled"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', variables('vmName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "vmName": {
+              "type": "string",
+              "value": "[variables('vmName')]"
+            },
+            "vmId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Compute/virtualMachines', variables('vmName'))]"
+            },
+            "principalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Compute/virtualMachines', variables('vmName')), '2024-07-01', 'full').identity.principalId]"
+            },
+            "privateIp": {
+              "type": "string",
+              "value": "[parameters('privateIp')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "host-bootstrap",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "vmName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'hyperv-host'), '2025-04-01').outputs.vmName.value]"
+          },
+          "hostPrincipalId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'hyperv-host'), '2025-04-01').outputs.principalId.value]"
+          },
+          "keyVaultName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'platform'), '2025-04-01').outputs.keyVaultName.value]"
+          },
+          "adminUsername": {
+            "value": "[parameters('adminUsername')]"
+          },
+          "artifactsLocation": {
+            "value": "[parameters('_artifactsLocation')]"
+          },
+          "artifactsLocationSasToken": {
+            "value": "[parameters('_artifactsLocationSasToken')]"
+          },
+          "appReleaseRepo": {
+            "value": "[parameters('appReleaseRepo')]"
+          },
+          "appReleaseTag": {
+            "value": "[parameters('appReleaseTag')]"
+          },
+          "tags": {
+            "value": "[variables('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "6789238134412353348"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region."
+              }
+            },
+            "vmName": {
+              "type": "string",
+              "metadata": {
+                "description": "Host VM name."
+              }
+            },
+            "hostPrincipalId": {
+              "type": "string",
+              "metadata": {
+                "description": "Host managed identity principal ID."
+              }
+            },
+            "keyVaultName": {
+              "type": "string",
+              "metadata": {
+                "description": "Key Vault name."
+              }
+            },
+            "adminUsername": {
+              "type": "string",
+              "metadata": {
+                "description": "Admin user name used on nested guests."
+              }
+            },
+            "artifactsLocation": {
+              "type": "string",
+              "metadata": {
+                "description": "Base URI of the repo content (must end with /), e.g. https://raw.githubusercontent.com/<owner>/<repo>/<tag>/"
+              }
+            },
+            "artifactsLocationSasToken": {
+              "type": "securestring",
+              "defaultValue": "",
+              "metadata": {
+                "description": "SAS token for artifactsLocation (empty for public GitHub)."
+              }
+            },
+            "appReleaseRepo": {
+              "type": "string",
+              "metadata": {
+                "description": "GitHub repo (owner/name) that publishes the release assets."
+              }
+            },
+            "appReleaseTag": {
+              "type": "string",
+              "metadata": {
+                "description": "Release tag whose assets are installed into the guests."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags applied to all resources."
+              }
+            }
+          },
+          "variables": {
+            "keyVaultSecretsOfficerRoleId": "b86a8fe4-44ce-4948-aee5-eccb2c155cd7",
+            "scriptFiles": [
+              "scripts/host/Initialize-LabHost.ps1",
+              "scripts/host/LabCommon.psm1",
+              "scripts/host/LabManifest.psd1",
+              "scripts/guests/windows/Initialize-Guest.ps1",
+              "scripts/guests/windows/Install-HotelWeb.ps1",
+              "scripts/guests/windows/Install-HotelSvc.ps1",
+              "scripts/guests/windows/Install-HotelSql.ps1",
+              "scripts/guests/windows/Install-HotelFiles.ps1",
+              "scripts/guests/linux/init-linux-guest.sh",
+              "scripts/guests/linux/install-hotel-java.sh",
+              "scripts/guests/linux/install-hotel-pg.sh",
+              "scripts/Get-LabStatus.ps1",
+              "scripts/Register-ReplicationProvider.ps1",
+              "scripts/Install-Collector.ps1",
+              "scripts/Start-Lab.ps1",
+              "scripts/Stop-Lab.ps1"
+            ]
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]",
+              "name": "[guid(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), parameters('hostPrincipalId'), variables('keyVaultSecretsOfficerRoleId'))]",
+              "properties": {
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('keyVaultSecretsOfficerRoleId'))]",
+                "principalId": "[parameters('hostPrincipalId')]",
+                "principalType": "ServicePrincipal"
+              }
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines/extensions",
+              "apiVersion": "2024-07-01",
+              "name": "[format('{0}/{1}', parameters('vmName'), 'LabBootstrap')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "publisher": "Microsoft.Compute",
+                "type": "CustomScriptExtension",
+                "typeHandlerVersion": "1.10",
+                "autoUpgradeMinorVersion": true,
+                "settings": {
+                  "timestamp": 1
+                },
+                "protectedSettings": {
+                  "copy": [
+                    {
+                      "name": "fileUris",
+                      "count": "[length(variables('scriptFiles'))]",
+                      "input": "[format('{0}{1}', uri(parameters('artifactsLocation'), variables('scriptFiles')[copyIndex('fileUris')]), parameters('artifactsLocationSasToken'))]"
+                    }
+                  ],
+                  "commandToExecute": "[format('powershell.exe -NoProfile -ExecutionPolicy Bypass -File Initialize-LabHost.ps1 -Mode Register -KeyVaultName {0} -AdminUsername {1} -AppReleaseRepo {2} -AppReleaseTag {3}', parameters('keyVaultName'), parameters('adminUsername'), parameters('appReleaseRepo'), parameters('appReleaseTag'))]"
+                }
+              },
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), parameters('hostPrincipalId'), variables('keyVaultSecretsOfficerRoleId')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "bootstrapExtensionName": {
+              "type": "string",
+              "value": "LabBootstrap"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'hyperv-host')]",
+        "[resourceId('Microsoft.Resources/deployments', 'platform')]"
+      ]
+    },
+    {
+      "condition": "[parameters('deployPhysicalServer')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "physical-server",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "vmSize": {
+            "value": "[parameters('physicalServerVmSize')]"
+          },
+          "adminUsername": {
+            "value": "[parameters('adminUsername')]"
+          },
+          "adminPassword": {
+            "value": "[parameters('adminPassword')]"
+          },
+          "subnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.physicalSubnetId.value]"
+          },
+          "artifactsLocation": {
+            "value": "[parameters('_artifactsLocation')]"
+          },
+          "artifactsLocationSasToken": {
+            "value": "[parameters('_artifactsLocationSasToken')]"
+          },
+          "appReleaseRepo": {
+            "value": "[parameters('appReleaseRepo')]"
+          },
+          "appReleaseTag": {
+            "value": "[parameters('appReleaseTag')]"
+          },
+          "autoShutdownEnabled": {
+            "value": "[parameters('autoShutdownEnabled')]"
+          },
+          "autoShutdownTime": {
+            "value": "[parameters('autoShutdownTime')]"
+          },
+          "autoShutdownTimeZone": {
+            "value": "[parameters('autoShutdownTimeZone')]"
+          },
+          "tags": {
+            "value": "[variables('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "16386483219040758847"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region."
+              }
+            },
+            "vmSize": {
+              "type": "string",
+              "metadata": {
+                "description": "VM size (small/cheap; e.g. Standard_B2ms or Standard_D2s_v5)."
+              }
+            },
+            "adminUsername": {
+              "type": "string",
+              "metadata": {
+                "description": "Admin user name."
+              }
+            },
+            "adminPassword": {
+              "type": "securestring",
+              "metadata": {
+                "description": "Admin password."
+              }
+            },
+            "subnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Subnet resource ID."
+              }
+            },
+            "privateIp": {
+              "type": "string",
+              "defaultValue": "10.10.2.4",
+              "metadata": {
+                "description": "Static private IP."
+              }
+            },
+            "artifactsLocation": {
+              "type": "string",
+              "metadata": {
+                "description": "Base URI of the repo content (must end with /)."
+              }
+            },
+            "artifactsLocationSasToken": {
+              "type": "securestring",
+              "defaultValue": "",
+              "metadata": {
+                "description": "SAS token for artifactsLocation (empty for public GitHub)."
+              }
+            },
+            "appReleaseRepo": {
+              "type": "string",
+              "metadata": {
+                "description": "GitHub repo (owner/name) that publishes the release assets."
+              }
+            },
+            "appReleaseTag": {
+              "type": "string",
+              "metadata": {
+                "description": "Release tag whose assets are installed."
+              }
+            },
+            "autoShutdownEnabled": {
+              "type": "bool",
+              "metadata": {
+                "description": "Enable daily auto-shutdown."
+              }
+            },
+            "autoShutdownTime": {
+              "type": "string",
+              "metadata": {
+                "description": "Auto-shutdown time HHmm."
+              }
+            },
+            "autoShutdownTimeZone": {
+              "type": "string",
+              "metadata": {
+                "description": "Auto-shutdown time zone ID."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags applied to all resources."
+              }
+            }
+          },
+          "variables": {
+            "vmName": "hotel-legacy-phys"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2024-05-01",
+              "name": "[format('nic-{0}', variables('vmName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Static",
+                      "privateIPAddress": "[parameters('privateIp')]",
+                      "subnet": {
+                        "id": "[parameters('subnetId')]"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines",
+              "apiVersion": "2024-07-01",
+              "name": "[variables('vmName')]",
+              "location": "[parameters('location')]",
+              "tags": "[union(parameters('tags'), createObject('lab-role', 'simulated-physical-server'))]",
+              "properties": {
+                "hardwareProfile": {
+                  "vmSize": "[parameters('vmSize')]"
+                },
+                "osProfile": {
+                  "computerName": "HOTEL-PHYS01",
+                  "adminUsername": "[parameters('adminUsername')]",
+                  "adminPassword": "[parameters('adminPassword')]",
+                  "windowsConfiguration": {
+                    "enableAutomaticUpdates": true,
+                    "provisionVMAgent": true,
+                    "timeZone": "UTC"
+                  }
+                },
+                "storageProfile": {
+                  "imageReference": {
+                    "publisher": "MicrosoftWindowsServer",
+                    "offer": "WindowsServer",
+                    "sku": "2016-Datacenter",
+                    "version": "latest"
+                  },
+                  "osDisk": {
+                    "name": "[format('osdisk-{0}', variables('vmName'))]",
+                    "createOption": "FromImage",
+                    "caching": "ReadWrite",
+                    "managedDisk": {
+                      "storageAccountType": "StandardSSD_LRS"
+                    },
+                    "deleteOption": "Delete"
+                  }
+                },
+                "networkProfile": {
+                  "networkInterfaces": [
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('nic-{0}', variables('vmName')))]",
+                      "properties": {
+                        "deleteOption": "Delete"
+                      }
+                    }
+                  ]
+                },
+                "diagnosticsProfile": {
+                  "bootDiagnostics": {
+                    "enabled": true
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', format('nic-{0}', variables('vmName')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines/extensions",
+              "apiVersion": "2024-07-01",
+              "name": "[format('{0}/{1}', variables('vmName'), 'PhysicalServerSetup')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "publisher": "Microsoft.Compute",
+                "type": "CustomScriptExtension",
+                "typeHandlerVersion": "1.10",
+                "autoUpgradeMinorVersion": true,
+                "settings": {
+                  "timestamp": 1
+                },
+                "protectedSettings": {
+                  "fileUris": [
+                    "[format('{0}{1}', uri(parameters('artifactsLocation'), 'scripts/physical/Initialize-PhysicalServer.ps1'), parameters('artifactsLocationSasToken'))]"
+                  ],
+                  "commandToExecute": "[format('powershell.exe -NoProfile -ExecutionPolicy Bypass -File Initialize-PhysicalServer.ps1 -Mode Register -AppReleaseRepo {0} -AppReleaseTag {1}', parameters('appReleaseRepo'), parameters('appReleaseTag'))]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', variables('vmName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('autoShutdownEnabled')]",
+              "type": "Microsoft.DevTestLab/schedules",
+              "apiVersion": "2018-09-15",
+              "name": "[format('shutdown-computevm-{0}', variables('vmName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "status": "Enabled",
+                "taskType": "ComputeVmShutdownTask",
+                "dailyRecurrence": {
+                  "time": "[parameters('autoShutdownTime')]"
+                },
+                "timeZoneId": "[parameters('autoShutdownTimeZone')]",
+                "targetResourceId": "[resourceId('Microsoft.Compute/virtualMachines', variables('vmName'))]",
+                "notificationSettings": {
+                  "status": "Disabled"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', variables('vmName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "vmName": {
+              "type": "string",
+              "value": "[variables('vmName')]"
+            },
+            "privateIp": {
+              "type": "string",
+              "value": "[parameters('privateIp')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
+    }
+  ],
+  "outputs": {
+    "hostVmName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'hyperv-host'), '2025-04-01').outputs.vmName.value]"
+    },
+    "hostPrivateIp": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'hyperv-host'), '2025-04-01').outputs.privateIp.value]"
+    },
+    "bastionName": {
+      "type": "string",
+      "value": "[if(parameters('deployBastion'), format('bas-{0}', parameters('namePrefix')), '')]"
+    },
+    "keyVaultName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'platform'), '2025-04-01').outputs.keyVaultName.value]"
+    },
+    "AZURE_KEY_VAULT_NAME": {
+      "type": "string",
+      "metadata": {
+        "description": "Lets azd re-read lab-admin-password from Key Vault on subsequent `azd up` runs."
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'platform'), '2025-04-01').outputs.keyVaultName.value]"
+    },
+    "migrateProjectName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'platform'), '2025-04-01').outputs.migrateProjectName.value]"
+    },
+    "recoveryVaultName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'platform'), '2025-04-01').outputs.recoveryVaultName.value]"
+    },
+    "logAnalyticsName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'platform'), '2025-04-01').outputs.logAnalyticsName.value]"
+    },
+    "onpremVnetName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.onpremVnetName.value]"
+    },
+    "landingZoneVnetName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.lzVnetName.value]"
+    },
+    "natGatewayPublicIp": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.natPublicIp.value]"
+    },
+    "physicalServerName": {
+      "type": "string",
+      "value": "[if(parameters('deployPhysicalServer'), 'hotel-legacy-phys', '')]"
+    },
+    "nextSteps": {
+      "type": "string",
+      "value": "[format('Connect to {0} with Bastion and open C:\\Lab\\LAB-STATUS.md. Bootstrap takes ~2-3 hours. Then follow docs/02-discover-appliance.md.', reference(resourceId('Microsoft.Resources/deployments', 'hyperv-host'), '2025-04-01').outputs.vmName.value)]"
+    }
+  }
+}

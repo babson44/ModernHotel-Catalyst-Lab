@@ -1,0 +1,43 @@
+# Manual steps checklist
+
+Everything else is automated. These steps need a human (Azure/GitHub sign-in or a portal-generated secret). Product: **Azure Catalyst** (formerly Azure Migrate).
+
+Password everywhere: `labadmin` + the deployment password (Key Vault secret **`lab-admin-password`**).
+
+## Required for the core demo
+
+| # | Step | Where | Doc | ✔ |
+|---|---|---|---|---|
+| 1 | Enable **Azure Copilot** for the tenant (Catalyst agent prerequisite) | Azure portal admin settings – [Manage access](https://learn.microsoft.com/azure/copilot/manage-access) | [00](00-prereqs.md) | ☐ |
+| 2 | Register resource providers | `scripts/Register-ResourceProviders.ps1` / `.sh` | [00](00-prereqs.md#4-register-resource-providers) | ☐ |
+| 3 | Deploy the lab and wait for `Finalize` | Deploy button / `azd up`; `C:\Lab\LAB-STATUS.md` | [01](01-deploy.md) | ☐ |
+| 4 | Generate the **project key** (Hyper-V appliance) | Catalyst → Discover → Yes, with Hyper-V | [02 §A](02-discover-appliance.md#a-generate-the-project-key-azure-portal) | ☐ |
+| 5 | Appliance **OOBE**: licence + Administrator password | Hyper-V Manager on host → `azmigrate-appliance` | [02 §B](02-discover-appliance.md#b-finish-the-appliance-oobe) | ☐ |
+| 6 | Paste project key + **device-code sign-in** | `https://192.168.10.20:44368` | [02 §C](02-discover-appliance.md#c-register-the-appliance) | ☐ |
+| 7 | Add Hyper-V host **192.168.10.1** credentials | Appliance config manager | [02 §D](02-discover-appliance.md#d-add-the-hyper-v-host) | ☐ |
+| 8 | Add guest credentials (Windows `labadmin`, Linux `labadmin`, optional SQL/PostgreSQL) + start discovery | Appliance config manager | [02 §E](02-discover-appliance.md#e-add-guest-credentials-software-inventory-sql-web-apps-dependencies) | ☐ |
+| 9 | Download the replication **key file** and register the host | Portal → `Register-ReplicationProvider.ps1 -KeyFilePath` → *Finalize registration* | [06 §A–B](06-lift-and-shift.md#a-prepare-replication-portal) | ☐ |
+
+## Optional scenarios
+
+| # | Step | Doc | ✔ |
+|---|---|---|---|
+| 10 | Install the **Collector** on the host, discover, export ZIP, import into a **new** project | [03](03-discover-collector.md) | ☐ |
+| 11 | Upload sample import files (CSV / RVTools / CMDB + context) | [03b](03b-discover-import.md) | ☐ |
+| 12 | Commit a **wave plan** | [05](05-wave-planning.md) | ☐ |
+| 13 | Deploy replication appliance, install it with portal key, install **Mobility service** on `hotel-legacy-phys` | [06b](06b-agent-based-physical.md) | ☐ |
+| 14 | Deploy optional targets (`targets/*.bicep`) – **SQL MI takes 4–6 h**, start early | [07](07-sql-to-sqlmi.md)–[12](12-files-to-azure-files.md), [targets/README.md](../targets/README.md) | ☐ |
+| 15 | Recreate `hotel_app` login on SQL MI and update `Web.config` connection strings | [07](07-sql-to-sqlmi.md) | ☐ |
+| 16 | Sign in to **GitHub Copilot** in VS Code; install **GitHub Copilot modernization** | [08](08-dotnet-to-appservice-copilot.md) | ☐ |
+| 17 | Register the **Storage Mover agent** (device-code sign-in) and store SMB credentials in Key Vault | [12](12-files-to-azure-files.md) | ☐ |
+| 18 | **Code insights**: create the GitHub connection in Catalyst (and handle the report issue / config file) | [13](13-code-insights-modernize-cli.md#part-1--code-insights-in-catalyst) | ☐ |
+| 19 | Modernize CLI: `gh auth login` (gh ≥ 2.45), set `portfolio_url`, `modernize rulebook create` | [13](13-code-insights-modernize-cli.md#part-2--modernize-cli) | ☐ |
+| 20 | Create a **Foundry project**, model deployment, Entra auth on the API, and the *Grand Azure Concierge* agent | [14](14-ai-agent-foundry.md) | ☐ |
+
+## End of day
+
+| Step | ✔ |
+|---|---|
+| Delete optional targets you no longer need (SQL MI, AKS, App Service Pv4, PostgreSQL…) | ☐ |
+| Run `Stop-Lab.ps1` or let auto-shutdown (19:00 UTC) stop the host | ☐ |
+| When finished for good: disable replication, `azd down --purge`, delete appliance Entra apps – see [99](99-troubleshooting.md#cost-cleanup) | ☐ |

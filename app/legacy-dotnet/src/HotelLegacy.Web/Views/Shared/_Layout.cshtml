@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - @ViewBag.HotelName</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/Site.css")" />
+</head>
+<body>
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+        <div class="container">
+            <div class="navbar-header">
+                <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                </button>
+                @Html.ActionLink((string)ViewBag.HotelName, "Index", "Home", null, new { @class = "navbar-brand" })
+            </div>
+            <div class="navbar-collapse collapse">
+                <ul class="nav navbar-nav">
+                    <li>@Html.ActionLink("Dashboard", "Index", "Home")</li>
+                    <li>@Html.ActionLink("Rooms", "Index", "Rooms")</li>
+                    <li>@Html.ActionLink("Guests", "Index", "Guests")</li>
+                    <li>@Html.ActionLink("Reservations", "Index", "Reservations")</li>
+                    @if (!(ViewBag.ReadOnly ?? false))
+                    {
+                        <li>@Html.ActionLink("New reservation", "Create", "Reservations")</li>
+                    }
+                </ul>
+                <p class="navbar-text navbar-right">
+                    <span class="label label-default">mode: @ViewBag.DataMode</span>
+                    @if (ViewBag.LastViewedRoom != null)
+                    {
+                        <span class="label label-info">last viewed room: @ViewBag.LastViewedRoom</span>
+                    }
+                </p>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container body-content">
+        @if (ViewBag.ReadOnly ?? false)
+        {
+            <div class="alert alert-info reporting-banner">
+                <strong>Reporting mode.</strong>
+                This instance serves a read-only XML snapshot of the hotel database (HotelDataMode=Xml). Bookings are disabled.
+            </div>
+        }
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+        @if (TempData["Warning"] != null)
+        {
+            <div class="alert alert-warning">@TempData["Warning"]</div>
+        }
+
+        @RenderBody()
+
+        <hr />
+        <footer>
+            <p class="text-muted small">
+                &copy; @DateTime.Now.Year - @ViewBag.HotelName &middot; HotelLegacy.Web (ASP.NET MVC 5 on .NET Framework 4.8)
+                &middot; server @Environment.MachineName
+            </p>
+        </footer>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-1.12.4.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/js/bootstrap.min.js"></script>
+    <script src="@Url.Content("~/Scripts/hotel-legacy.js")"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,71 @@
+@using System.Collections.Generic
+@model Room
+@{
+    ViewBag.Title = "Room " + Model.RoomNumber;
+    var reservations = ViewBag.Reservations as IList<Reservation>;
+    bool availableToday = ViewBag.IsAvailableToday ?? false;
+}
+
+<div class="page-header">
+    <h1>Room @Model.RoomNumber <small>@Model.Type &middot; floor @Model.Floor</small></h1>
+</div>
+
+<div class="row">
+    <div class="col-md-5">
+        <dl class="dl-horizontal">
+            <dt>Description</dt>
+            <dd>@Model.Description</dd>
+            <dt>Beds</dt>
+            <dd>@Model.BedCount</dd>
+            <dt>Sleeps</dt>
+            <dd>@Model.MaxOccupancy</dd>
+            <dt>Rack rate</dt>
+            <dd>@LegacyContext.FormatMoney(Model.RatePerNight) / night</dd>
+            <dt>Status</dt>
+            <dd>
+                @if (!Model.IsActive)
+                {
+                    <span class="label label-default">Out of order</span>
+                }
+                else if (availableToday)
+                {
+                    <span class="label label-success">Available tonight</span>
+                }
+                else
+                {
+                    <span class="label label-warning">Occupied / booked tonight</span>
+                }
+            </dd>
+        </dl>
+        @if (!(ViewBag.ReadOnly ?? false) && Model.IsActive)
+        {
+            @Html.ActionLink("Book this room", "Create", "Reservations", new { roomId = Model.Id }, new { @class = "btn btn-primary" })
+        }
+        @Html.ActionLink("Back to rooms", "Index", null, new { @class = "btn btn-default" })
+    </div>
+    <div class="col-md-7">
+        <h3>Reservation history</h3>
+        @if (reservations == null || reservations.Count == 0)
+        {
+            <p class="text-muted">No reservations for this room.</p>
+        }
+        else
+        {
+            <table class="table table-condensed table-striped">
+                <thead><tr><th>#</th><th>Dates</th><th>Guest</th><th>Status</th><th class="text-right">Total</th></tr></thead>
+                <tbody>
+                    @foreach (var r in reservations)
+                    {
+                        <tr>
+                            <td>@Html.ActionLink(r.Id.ToString(), "Details", "Reservations", new { id = r.Id }, null)</td>
+                            <td>@r.CheckInDate.ToString("yyyy-MM-dd") &rarr; @r.CheckOutDate.ToString("yyyy-MM-dd")</td>
+                            <td>@Html.ActionLink(r.GuestName ?? ("Guest " + r.GuestId), "Details", "Guests", new { id = r.GuestId }, null)</td>
+                            <td><span class="label status-@r.Status.ToString().ToLowerInvariant()">@r.Status</span></td>
+                            <td class="text-right">@LegacyContext.FormatMoney(r.TotalAmount)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

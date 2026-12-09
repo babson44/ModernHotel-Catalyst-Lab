@@ -1,0 +1,16 @@
+# Build context: app/modern   (docker build -f Dockerfile.web -t modern-hotel-web .)
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY ["src/ModernHotel.Core/ModernHotel.Core.csproj", "src/ModernHotel.Core/"]
+COPY ["src/ModernHotel.Web/ModernHotel.Web.csproj", "src/ModernHotel.Web/"]
+RUN dotnet restore "src/ModernHotel.Web/ModernHotel.Web.csproj"
+COPY src/ src/
+RUN dotnet publish "src/ModernHotel.Web/ModernHotel.Web.csproj" -c Release -o /app/publish --no-restore /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER $APP_UID
+ENTRYPOINT ["dotnet", "ModernHotel.Web.dll"]

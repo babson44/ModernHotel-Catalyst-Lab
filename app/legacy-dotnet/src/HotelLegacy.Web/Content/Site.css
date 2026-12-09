@@ -1,0 +1,64 @@
+/* HotelLegacy.Web - Bootstrap 3 theme overrides (circa 2014) */
+body {
+    padding-top: 60px;
+    padding-bottom: 20px;
+}
+
+.body-content {
+    padding-left: 15px;
+    padding-right: 15px;
+}
+
+.reporting-banner {
+    font-size: 15px;
+}
+
+.kpi .panel-body {
+    text-align: center;
+}
+
+.kpi-value {
+    display: block;
+    font-size: 26px;
+    font-weight: bold;
+}
+
+.kpi-sub {
+    display: block;
+    color: #777;
+    font-size: 12px;
+}
+
+.status-filter {
+    margin-bottom: 15px;
+}
+
+.guest-search {
+    margin-bottom: 15px;
+}
+
+/* Reservation status labels */
+.label.status-pending { background-color: #f0ad4e; }
+.label.status-confirmed { background-color: #337ab7; }
+.label.status-checkedin { background-color: #5cb85c; }
+.label.status-checkedout { background-color: #777; }
+.label.status-cancelled { background-color: #d9534f; }
+.label.status-noshow { background-color: #8a6d3b; }
+
+/* Room type labels */
+.label.roomtype-standard { background-color: #5bc0de; }
+.label.roomtype-deluxe { background-color: #337ab7; }
+.label.roomtype-suite { background-color: #8e44ad; }
+.label.roomtype-penthouse { background-color: #c0392b; }
+
+.rate-card {
+    max-width: 600px;
+}
+
+.field-validation-error {
+    color: #a94442;
+}
+
+.input-validation-error {
+    border-color: #a94442;
+}

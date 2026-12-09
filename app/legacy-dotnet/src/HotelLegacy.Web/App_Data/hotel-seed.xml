@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Grand Azure Hotel - read-only data snapshot used when HotelDataMode=Xml ("Reporting mode").
+  Mirrors the seed rows in app/legacy-dotnet/database/hotel-db-sqlserver.sql.
+  Enum values: RoomType Standard|Deluxe|Suite|Penthouse; ReservationStatus Pending|Confirmed|CheckedIn|CheckedOut|Cancelled|NoShow.
+-->
+<hotel name="Grand Azure Hotel" businessDate="2025-07-23">
+  <roomRates>
+    <roomRate type="Standard" baseRate="129.00" weekendUpliftPercent="10" />
+    <roomRate type="Deluxe" baseRate="199.00" weekendUpliftPercent="15" />
+    <roomRate type="Suite" baseRate="349.00" weekendUpliftPercent="20" />
+    <roomRate type="Penthouse" baseRate="799.00" weekendUpliftPercent="25" />
+  </roomRates>
+  <rooms>
+    <room id="1" number="101" type="Standard" floor="1" beds="1" maxOccupancy="2" ratePerNight="129.00" isActive="true">Cozy standard room with garden view</room>
+    <room id="2" number="102" type="Standard" floor="1" beds="2" maxOccupancy="4" ratePerNight="149.00" isActive="true">Spacious standard double room</room>
+    <room id="3" number="201" type="Deluxe" floor="2" beds="1" maxOccupancy="2" ratePerNight="199.00" isActive="true">Deluxe room with city view</room>
+    <room id="4" number="202" type="Deluxe" floor="2" beds="2" maxOccupancy="4" ratePerNight="229.00" isActive="true">Deluxe double room with balcony</room>
+    <room id="5" number="203" type="Deluxe" floor="2" beds="1" maxOccupancy="2" ratePerNight="199.00" isActive="true">Deluxe room with pool view</room>
+    <room id="6" number="301" type="Suite" floor="3" beds="1" maxOccupancy="3" ratePerNight="349.00" isActive="true">Junior suite with separate living area</room>
+    <room id="7" number="302" type="Suite" floor="3" beds="2" maxOccupancy="4" ratePerNight="449.00" isActive="true">Executive suite with panoramic view</room>
+    <room id="8" number="303" type="Suite" floor="3" beds="2" maxOccupancy="4" ratePerNight="499.00" isActive="true">Presidential suite with private terrace</room>
+    <room id="9" number="401" type="Penthouse" floor="4" beds="2" maxOccupancy="4" ratePerNight="799.00" isActive="true">Penthouse with full-floor panoramic views</room>
+    <room id="10" number="402" type="Penthouse" floor="4" beds="3" maxOccupancy="6" ratePerNight="999.00" isActive="true">Grand penthouse with private pool access</room>
+  </rooms>
+  <guests>
+    <guest id="1" firstName="James" lastName="Mitchell" email="james.mitchell@email.com" phone="+1-555-0101" address="123 Oak Street, New York, NY" nationality="American" createdAt="2024-01-15" />
+    <guest id="2" firstName="Sofia" lastName="Andersson" email="sofia.andersson@email.com" phone="+46-70-123456" address="Storgatan 5, Stockholm" nationality="Swedish" createdAt="2024-02-03" />
+    <guest id="3" firstName="Carlos" lastName="Rodriguez" email="carlos.rodriguez@email.com" phone="+34-91-234567" address="Calle Mayor 42, Madrid" nationality="Spanish" createdAt="2024-02-18" />
+    <guest id="4" firstName="Yuki" lastName="Tanaka" email="yuki.tanaka@email.com" phone="+81-3-12345678" address="1-2-3 Shinjuku, Tokyo" nationality="Japanese" createdAt="2024-03-05" />
+    <guest id="5" firstName="Emma" lastName="Thompson" email="emma.thompson@email.com" phone="+44-20-987654" address="15 Baker Street, London" nationality="British" createdAt="2024-03-22" />
+    <guest id="6" firstName="Marco" lastName="Ferrari" email="marco.ferrari@email.com" phone="+39-02-345678" address="Via Roma 88, Milan" nationality="Italian" createdAt="2024-04-10" />
+    <guest id="7" firstName="Aisha" lastName="Khalil" email="aisha.khalil@email.com" phone="+971-50-123456" address="DIFC Tower, Dubai" nationality="Emirati" createdAt="2024-04-28" />
+    <guest id="8" firstName="David" lastName="Chen" email="david.chen@email.com" phone="+1-650-555-0199" address="500 Sand Hill Rd, Palo Alto" nationality="American" createdAt="2024-05-14" />
+    <guest id="9" firstName="Marie" lastName="Dubois" email="marie.dubois@email.com" phone="+33-1-23456789" address="12 Rue de Rivoli, Paris" nationality="French" createdAt="2024-05-30" />
+    <guest id="10" firstName="Lucas" lastName="Oliveira" email="lucas.oliveira@email.com" phone="+55-11-98765432" address="Av Paulista 1500, S&#227;o Paulo" nationality="Brazilian" createdAt="2024-06-07" />
+    <guest id="11" firstName="Priya" lastName="Sharma" email="priya.sharma@email.com" phone="+91-98765-43210" address="MG Road, Bangalore" nationality="Indian" createdAt="2024-06-20" />
+    <guest id="12" firstName="Alexander" lastName="Petrov" email="alex.petrov@email.com" phone="+7-495-123456" address="Tverskaya 10, Moscow" nationality="Russian" createdAt="2024-07-03" />
+    <guest id="13" firstName="Hannah" lastName="M&#252;ller" email="hannah.mueller@email.com" phone="+49-30-123456" address="Kurf&#252;rstendamm 100, Berlin" nationality="German" createdAt="2024-07-18" />
+    <guest id="14" firstName="Omar" lastName="Hassan" email="omar.hassan@email.com" phone="+20-2-12345678" address="Tahrir Square 5, Cairo" nationality="Egyptian" createdAt="2024-08-01" />
+    <guest id="15" firstName="Isabella" lastName="Rossi" email="isabella.rossi@email.com" phone="+39-06-456789" address="Piazza Navona 3, Rome" nationality="Italian" createdAt="2024-08-15" />
+  </guests>
+  <reservations>
+    <reservation id="1" guestId="1" roomId="3" checkIn="2025-07-13" checkOut="2025-07-16" status="CheckedOut" totalAmount="597.00" adults="2" children="0" createdAt="2025-07-03" actualCheckIn="2025-07-13T15:00:00" actualCheckOut="2025-07-16T11:00:00" />
+    <reservation id="2" guestId="2" roomId="6" checkIn="2025-07-15" checkOut="2025-07-18" status="CheckedOut" totalAmount="1047.00" adults="1" children="0" createdAt="2025-07-08" actualCheckIn="2025-07-15T15:00:00" actualCheckOut="2025-07-18T11:00:00" />
+    <reservation id="3" guestId="5" roomId="1" checkIn="2025-07-17" checkOut="2025-07-19" status="CheckedOut" totalAmount="258.00" adults="1" children="0" createdAt="2025-07-09" actualCheckIn="2025-07-17T15:00:00" actualCheckOut="2025-07-19T11:00:00" />
+    <reservation id="4" guestId="9" roomId="9" checkIn="2025-07-18" checkOut="2025-07-21" status="CheckedOut" totalAmount="2397.00" adults="2" children="1" createdAt="2025-07-05" actualCheckIn="2025-07-18T15:00:00" actualCheckOut="2025-07-21T11:00:00" />
+    <reservation id="5" guestId="3" roomId="4" checkIn="2025-07-21" checkOut="2025-07-25" status="CheckedIn" totalAmount="916.00" adults="2" children="2" createdAt="2025-07-03" actualCheckIn="2025-07-21T15:00:00" />
+    <reservation id="6" guestId="4" roomId="7" checkIn="2025-07-22" checkOut="2025-07-26" status="CheckedIn" totalAmount="1796.00" adults="2" children="0" createdAt="2025-07-11" actualCheckIn="2025-07-22T15:00:00" />
+    <reservation id="7" guestId="7" roomId="10" checkIn="2025-07-23" checkOut="2025-07-27" status="CheckedIn" totalAmount="3996.00" adults="2" children="2" createdAt="2025-06-23" actualCheckIn="2025-07-23T15:00:00" />
+    <reservation id="8" guestId="8" roomId="5" checkIn="2025-07-20" checkOut="2025-07-24" status="CheckedIn" totalAmount="796.00" adults="1" children="0" createdAt="2025-07-13" actualCheckIn="2025-07-20T15:00:00" />
+    <reservation id="9" guestId="6" roomId="8" checkIn="2025-07-23" checkOut="2025-07-26" status="Confirmed" totalAmount="1497.00" adults="2" children="0" createdAt="2025-06-28" />
+    <reservation id="10" guestId="11" roomId="2" checkIn="2025-07-23" checkOut="2025-07-25" status="Confirmed" totalAmount="298.00" adults="2" children="1" createdAt="2025-07-16" />
+    <reservation id="11" guestId="10" roomId="6" checkIn="2025-07-25" checkOut="2025-07-28" status="Confirmed" totalAmount="1047.00" adults="2" children="0" createdAt="2025-07-09" />
+    <reservation id="12" guestId="12" roomId="3" checkIn="2025-07-26" checkOut="2025-07-29" status="Confirmed" totalAmount="597.00" adults="1" children="0" createdAt="2025-07-18" />
+    <reservation id="13" guestId="13" roomId="9" checkIn="2025-07-28" checkOut="2025-08-01" status="Confirmed" totalAmount="3196.00" adults="2" children="0" createdAt="2025-07-03" />
+    <reservation id="14" guestId="14" roomId="1" checkIn="2025-07-30" checkOut="2025-08-02" status="Pending" totalAmount="387.00" adults="1" children="0" createdAt="2025-07-21" />
+    <reservation id="15" guestId="15" roomId="7" checkIn="2025-08-02" checkOut="2025-08-06" status="Pending" totalAmount="1796.00" adults="2" children="0" createdAt="2025-07-22" />
+    <reservation id="16" guestId="1" roomId="2" checkIn="2025-07-08" checkOut="2025-07-11" status="Cancelled" totalAmount="447.00" adults="2" children="0" createdAt="2025-06-23" />
+    <reservation id="17" guestId="5" roomId="8" checkIn="2025-07-27" checkOut="2025-07-30" status="Cancelled" totalAmount="1497.00" adults="1" children="0" createdAt="2025-07-13" />
+    <reservation id="18" guestId="12" roomId="5" checkIn="2025-07-20" checkOut="2025-07-22" status="NoShow" totalAmount="398.00" adults="1" children="0" createdAt="2025-07-11" />
+    <reservation id="19" guestId="2" roomId="4" checkIn="2025-08-06" checkOut="2025-08-09" status="Confirmed" totalAmount="687.00" adults="2" children="2" createdAt="2025-07-20" />
+    <reservation id="20" guestId="8" roomId="10" checkIn="2025-08-12" checkOut="2025-08-17" status="Pending" totalAmount="4995.00" adults="2" children="0" createdAt="2025-07-23" />
+  </reservations>
+</hotel>

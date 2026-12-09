@@ -1,0 +1,66 @@
+name: Bicep build
+
+# Compiles infra/main.bicep to infra/azuredeploy.json (used by the Deploy to Azure button) and fails if the committed
+# JSON is out of date, so the button always deploys what the Bicep says. Also compiles the optional targets/*.bicep.
+#
+# To refresh locally:  az bicep build --file infra/main.bicep --outfile infra/azuredeploy.json
+
+on:
+  push:
+    paths:
+      - 'infra/**'
+      - 'targets/**'
+      - '.github/workflows/bicep-build.yml'
+  pull_request:
+    paths:
+      - 'infra/**'
+      - 'targets/**'
+      - '.github/workflows/bicep-build.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and lint Bicep
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install / upgrade Bicep
+        run: |
+          az bicep install || az bicep upgrade
+          az bicep version
+
+      - name: Lint
+        run: |
+          set -euo pipefail
+          az bicep lint --file infra/main.bicep
+          for f in targets/*.bicep; do echo "lint $f"; az bicep lint --file "$f"; done
+
+      - name: Build main.bicep -> azuredeploy.json
+        run: |
+          set -euo pipefail
+          cp infra/azuredeploy.json /tmp/committed.json 2>/dev/null || echo '{}' > /tmp/committed.json
+          az bicep build --file infra/main.bicep --outfile infra/azuredeploy.json
+          for f in targets/*.bicep; do az bicep build --file "$f" --stdout > /dev/null; done
+
+      - name: Verify committed azuredeploy.json is in sync
+        run: |
+          # Bicep stamps its version/templateHash into every (nested) metadata._generator; ignore those when comparing.
+          strip() { jq 'walk(if type == "object" then del(._generator) else . end)' "$1"; }
+          if ! diff <(strip /tmp/committed.json) <(strip infra/azuredeploy.json) > /tmp/bicep.diff; then
+            head -n 80 /tmp/bicep.diff
+            echo "::error file=infra/azuredeploy.json::azuredeploy.json is out of date. Run: az bicep build --file infra/main.bicep --outfile infra/azuredeploy.json and commit the result."
+            exit 1
+          fi
+          echo "azuredeploy.json is in sync with main.bicep"
+
+      - name: Upload compiled template
+        uses: actions/upload-artifact@v4
+        with:
+          name: azuredeploy
+          path: infra/azuredeploy.json

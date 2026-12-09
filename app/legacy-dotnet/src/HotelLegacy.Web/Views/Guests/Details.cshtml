@@ -1,0 +1,64 @@
+@using System.Collections.Generic
+@model Guest
+@{
+    ViewBag.Title = Model.FullName;
+    var reservations = ViewBag.Reservations as IList<Reservation>;
+    decimal lifetimeValue = 0m;
+    if (reservations != null)
+    {
+        foreach (var r in reservations)
+        {
+            if (r.Status == ReservationStatus.CheckedIn || r.Status == ReservationStatus.CheckedOut)
+            {
+                lifetimeValue += r.TotalAmount;
+            }
+        }
+    }
+}
+
+<div class="page-header">
+    <h1>@Model.FullName <small>@Model.Nationality</small></h1>
+</div>
+
+<div class="row">
+    <div class="col-md-5">
+        <dl class="dl-horizontal">
+            <dt>Email</dt>
+            <dd><a href="mailto:@Model.Email">@Model.Email</a></dd>
+            <dt>Phone</dt>
+            <dd>@Model.Phone</dd>
+            <dt>Address</dt>
+            <dd>@Model.Address</dd>
+            <dt>Guest since</dt>
+            <dd>@Model.CreatedAt.ToString("MMMM d, yyyy")</dd>
+            <dt>Lifetime value</dt>
+            <dd>@LegacyContext.FormatMoney(lifetimeValue)</dd>
+        </dl>
+        @Html.ActionLink("Back to guests", "Index", null, new { @class = "btn btn-default" })
+    </div>
+    <div class="col-md-7">
+        <h3>Stays</h3>
+        @if (reservations == null || reservations.Count == 0)
+        {
+            <p class="text-muted">No reservations yet.</p>
+        }
+        else
+        {
+            <table class="table table-condensed table-striped">
+                <thead><tr><th>#</th><th>Dates</th><th>Room</th><th>Status</th><th class="text-right">Total</th></tr></thead>
+                <tbody>
+                    @foreach (var r in reservations)
+                    {
+                        <tr>
+                            <td>@Html.ActionLink(r.Id.ToString(), "Details", "Reservations", new { id = r.Id }, null)</td>
+                            <td>@r.CheckInDate.ToString("yyyy-MM-dd") &rarr; @r.CheckOutDate.ToString("yyyy-MM-dd")</td>
+                            <td>@Html.ActionLink(r.RoomNumber ?? ("#" + r.RoomId), "Details", "Rooms", new { id = r.RoomId }, null)</td>
+                            <td><span class="label status-@r.Status.ToString().ToLowerInvariant()">@r.Status</span></td>
+                            <td class="text-right">@LegacyContext.FormatMoney(r.TotalAmount)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

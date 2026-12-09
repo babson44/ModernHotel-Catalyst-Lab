@@ -1,0 +1,128 @@
+# 99 – Troubleshooting
+
+> Product: Azure Catalyst (formerly Azure Migrate). All host commands: Bastion RDP to `vm-<prefix>-hv` as `labadmin`, **elevated** PowerShell.
+
+| ← Back | [README](../README.md) · [Manual steps](MANUAL-STEPS.md) |
+|---|---|
+
+## Quick triage
+
+| Symptom | First look |
+|---|---|
+| Anything during deployment | `C:\Lab\LAB-STATUS.md`, `C:\Lab\state.json`, `C:\Lab\logs\<phase>.log` |
+| Guest health | `Get-LabStatus.ps1` (VM state, heartbeat, IP, HTTP checks) |
+| Custom Script Extension | Portal → VM → Extensions; `C:\WindowsAzure\Logs\Plugins\Microsoft.Compute.CustomScriptExtension\` |
+
+## Bootstrap phase failed
+
+1. Read the failing phase log, e.g. `C:\Lab\logs\Media.log`.
+2. Fix the cause (see below), then resume – the state machine is idempotent and continues at the failed phase:
+   ```powershell
+   Start-ScheduledTask -TaskName ModernHotelLabBootstrap
+   Get-Content C:\Lab\logs\*.log -Tail 20 -Wait
+   ```
+3. Phase order: `Disk → HyperV (reboot) → Network → Secrets → Media → GuestDisks → GuestVMs → WaitGuests → Workloads → SmokeTest → Appliance → Tools → Finalize`.
+
+| Phase | Typical cause | Fix |
+|---|---|---|
+| `HyperV` | VM size without nested virtualization, or Security type Trusted Launch | Redeploy with `Standard_E16s_v5` and Security type **Standard** |
+| `Secrets` | Host identity lacks Key Vault rights / RBAC propagation delay | Wait 5 min and resume |
+| `Media` | Slow/failed download | See [Downloads](#downloads-slow-or-failing) |
+| `WaitGuests` | Guest didn't boot or no IP | See below |
+| `Workloads` | Release asset missing (no `v0.1.0` release yet) or SQL/.NET installer download failed | Create the GitHub Release (see README), then resume. A failed workload never blocks other guests; see `Workloads.log` |
+
+## Guest doesn't boot
+
+- **No boot device / boot loop** (Windows guests built from an applied image): mount the VHDX and rebuild boot files:
+  ```powershell
+  $vhd = 'F:\Lab\vms\hotel-web\hotel-web.vhdx'          # adjust path
+  Mount-VHD $vhd -Passthru | Get-Disk | Get-Partition | ft PartitionNumber,DriveLetter,Type,Size
+  # assign letters if needed: W: = Windows partition, S: = EFI system partition
+  # Use the APPLIED image's own bcdboot – the host's bcdboot fails against down-level images (c000003a)
+  W:\Windows\System32\bcdboot.exe W:\Windows /s S: /f UEFI
+  Dismount-VHD $vhd
+  ```
+- **Secure Boot** must be **off** (Catalyst Hyper-V migration doesn't support UEFI Secure Boot; Ubuntu also fails with the Windows template):
+  ```powershell
+  Set-VMFirmware -VMName hotel-web -EnableSecureBoot Off
+  ```
+
+## Guest has no IP
+
+```powershell
+Get-VM | Get-VMNetworkAdapter | ft VMName,SwitchName,IPAddresses,Status
+Get-VMIntegrationService -VMName hotel-java | ft Name,Enabled,PrimaryStatusDescription
+Enable-VMIntegrationService -VMName hotel-java -Name 'Key-Value Pair Exchange'
+```
+
+- IPs are reported through **KVP** – Linux needs `linux-cloud-tools-virtual` (`hv-kvp-daemon`); without it the guest may work but the host can't see the IP.
+- Static IPs .11–.16; ping from the host: `Test-Connection 192.168.10.13`.
+- Appliance uses **DHCP reservation** 192.168.10.20: `Get-DhcpServerv4Reservation -ScopeId 192.168.10.0`, `Get-DhcpServerv4Lease -ScopeId 192.168.10.0`. Restart the appliance NIC or VM after fixing.
+- Switch/NAT: `Get-VMSwitch LabNAT`, `Get-NetNat LabNAT`, host vEthernet IP must be 192.168.10.1.
+
+## Downloads slow or failing
+
+- All URLs live in `scripts/host/LabManifest.psd1` (copy on the host – see LAB-STATUS.md). Override a URL (e.g. a mirror in your own storage account with SAS) and resume the task.
+- Or pre-stage the file manually in `F:\Lab\media` (or `C:\Lab\tools`) with the **same file name**; the phase skips existing files.
+- The appliance VHD zip (https://go.microsoft.com/fwlink/?linkid=2191848) is ~7.5 GB – allow 20–40 min.
+
+## Appliance can't reach the Hyper-V host
+
+Always use the **IP `192.168.10.1`** as the discovery source.
+
+On the **host**:
+```powershell
+Enable-PSRemoting -Force -SkipNetworkProfileCheck
+New-NetFirewallRule -DisplayName 'Lab WinRM 5985' -Direction Inbound -Protocol TCP -LocalPort 5985 -RemoteAddress 192.168.10.0/24 -Action Allow
+Set-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System LocalAccountTokenFilterPolicy 1
+```
+On the **appliance** (PowerShell as admin):
+```powershell
+Set-Item WSMan:\localhost\Client\TrustedHosts -Value '192.168.10.*' -Concatenate -Force
+Test-WSMan 192.168.10.1
+```
+Credentials: `HV-HOST01\labadmin` (or `.\labadmin`). The account must be local admin on the host (it is).
+
+## Guest discovery issues
+
+| Problem | Fix |
+|---|---|
+| Linux software inventory / dependencies empty | `labadmin` needs sudo without password: `sudo -n true` on hotel-java/hotel-pg must succeed |
+| Windows guests "access denied" | WinRM 5985 open, `LocalAccountTokenFilterPolicy=1` (set by the guest scripts), user `labadmin` |
+| SQL not discovered | Windows auth needs `labadmin` to be sysadmin; otherwise add a SQL-auth discovery login (`sa` is disabled) |
+| No dependencies | Generate traffic; data appears gradually (hours) |
+
+## Replication provider registration errors
+
+- Key file expired (valid ~5 days) → download a new one from the portal.
+- Host already registered to another vault/project → remove it in the old project, uninstall *Microsoft Azure Site Recovery Provider*, rerun `Register-ReplicationProvider.ps1 -KeyFilePath <file>`.
+- Check time sync (`w32tm /resync`) and outbound 443 (NAT gateway).
+- Logs: `C:\ProgramData\ASRLogs\`, `C:\ProgramData\ASRSetupLogs\`.
+- Never install the provider on the **discovery appliance** VM.
+
+## Where are the lab credentials?
+
+- Admin password: Key Vault secret `lab-admin-password` (host and Windows guests).
+- hotel-web / hotel-svc: the SQL app login lives in `Web.config` `<connectionStrings>`, **encrypted** with `aspnet_regiis -pef` (RSA machine key). To read it on the guest as an admin, run `aspnet_regiis -pdf connectionStrings C:\inetpub\hotelweb`, then re-encrypt it with `-pef`.
+- hotel-java: the PostgreSQL password is in `/etc/loyalty/application.properties` (`root:tomcat 0640`). **This is a known lab limitation:** it is plaintext on a disposable guest. The modernized ACA version (doc 10) uses managed identity / Key Vault instead.
+
+## Host stopped (auto-shutdown)
+
+Start `vm-<prefix>-hv` (portal or `az vm start -g <rg> -n vm-<prefix>-hv`), Bastion in, run `Start-Lab.ps1`. Change the time with `autoShutdownTime` or in the VM's **Auto-shutdown** blade.
+
+## Cost cleanup
+
+```bash
+azd down --purge            # azd deployments
+# or
+az group delete -n <rg> --yes
+az keyvault purge -n kv-<prefix>-<uniq>     # if soft-deleted and you redeploy with the same name
+```
+
+Before deleting: **disable replication** for replicated items (Recovery Services vault refuses deletion otherwise), delete optional targets (SQL MI, AKS, ACA, App Service, PostgreSQL, Storage, replication appliance, Storage Mover), and remove the **Entra app registrations** created by appliance registration (named after the appliance).
+
+## Learn
+
+- [Troubleshoot the appliance](https://learn.microsoft.com/azure/migrate/troubleshoot-appliance)
+- [Troubleshoot discovery](https://learn.microsoft.com/azure/migrate/troubleshoot-discovery)
+- [Troubleshoot replication](https://learn.microsoft.com/azure/migrate/troubleshoot-changed-block-tracking-replication)

@@ -1,0 +1,2 @@
+VM,Powerstate,Template,Device Type,Connected,Family,Speed,Path,Datacenter,Cluster,Host,VM ID,VM UUID
+GAH-KEYS01,poweredOn,False,USB device (license dongle - SafeNet Sentinel HL),True,other,full,path:1/0/2,GAH-Boston-DC,CL-MGMT,esx08.grandazure.local,vm-2029,4210b7e3-8d2c-4f1a-9b6e-3c5a7d00a029

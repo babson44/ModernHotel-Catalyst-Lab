@@ -1,0 +1,40 @@
+@using System.Collections.Generic
+@model IList<Guest>
+@{
+    ViewBag.Title = "Guests";
+}
+
+<div class="page-header">
+    <h1>Guests <small>@Model.Count found</small></h1>
+</div>
+
+@using (Html.BeginForm("Index", "Guests", FormMethod.Get, new { @class = "form-inline guest-search" }))
+{
+    <div class="form-group">
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Name, email or nationality" />
+    </div>
+    <button type="submit" class="btn btn-default">Search</button>
+    if (!string.IsNullOrEmpty((string)ViewBag.Search))
+    {
+        @Html.ActionLink("Clear", "Index", null, new { @class = "btn btn-link" })
+    }
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr><th>Name</th><th>Email</th><th>Phone</th><th>Nationality</th><th>Address</th><th>Guest since</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var g in Model)
+        {
+            <tr>
+                <td>@Html.ActionLink(g.FullName, "Details", new { id = g.Id })</td>
+                <td><a href="mailto:@g.Email">@g.Email</a></td>
+                <td>@g.Phone</td>
+                <td>@g.Nationality</td>
+                <td>@g.Address</td>
+                <td>@g.CreatedAt.ToString("yyyy-MM-dd")</td>
+            </tr>
+        }
+    </tbody>
+</table>

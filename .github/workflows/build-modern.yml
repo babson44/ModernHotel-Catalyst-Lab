@@ -1,0 +1,76 @@
+name: Build modern .NET 10 app
+
+# Builds the "after" reference app (app/modern) and publishes framework-dependent zips:
+#   modern-hotel-api -> modern-hotel-api.zip
+#   modern-hotel-web -> modern-hotel-web.zip
+# Reused by release.yml through workflow_call.
+
+on:
+  push:
+    paths:
+      - 'app/modern/**'
+      - '.github/workflows/build-modern.yml'
+  pull_request:
+    paths:
+      - 'app/modern/**'
+      - '.github/workflows/build-modern.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and publish ModernHotel
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore app/modern/ModernHotel.sln
+
+      - name: Build
+        run: dotnet build app/modern/ModernHotel.sln -c Release --no-restore
+
+      - name: Test (if any test projects exist)
+        run: dotnet test app/modern/ModernHotel.sln -c Release --no-build --verbosity minimal
+
+      - name: Publish
+        run: |
+          dotnet publish app/modern/src/ModernHotel.API/ModernHotel.API.csproj -c Release --no-restore -o "$RUNNER_TEMP/publish/api"
+          dotnet publish app/modern/src/ModernHotel.Web/ModernHotel.Web.csproj -c Release --no-restore -o "$RUNNER_TEMP/publish/web"
+          mkdir -p dist
+          (cd "$RUNNER_TEMP/publish/api" && zip -qr "$GITHUB_WORKSPACE/dist/modern-hotel-api.zip" .)
+          (cd "$RUNNER_TEMP/publish/web" && zip -qr "$GITHUB_WORKSPACE/dist/modern-hotel-web.zip" .)
+          ls -l dist
+
+      - name: Upload modern-hotel-api
+        uses: actions/upload-artifact@v4
+        with:
+          name: modern-hotel-api
+          path: dist/modern-hotel-api.zip
+          if-no-files-found: error
+
+      - name: Upload modern-hotel-web
+        uses: actions/upload-artifact@v4
+        with:
+          name: modern-hotel-web
+          path: dist/modern-hotel-web.zip
+          if-no-files-found: error
+
+  docker:
+    name: Build container images (no push)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f app/modern/Dockerfile.api -t modernhotel-api:ci app/modern
+      - name: Build Web image
+        run: docker build -f app/modern/Dockerfile.web -t modernhotel-web:ci app/modern

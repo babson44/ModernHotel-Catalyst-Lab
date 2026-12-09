@@ -1,0 +1,9 @@
+Port,Switch,Object ID,Type,# Ports,VLAN,Speed,Full Duplex,Blocked,Allow Promiscuous,Mac Changes,Forged Transmits,Active Uplink,Standby Uplink,Policy,Datacenter
+VLAN10-Web,dvS-GAH-Prod,dvportgroup-101,earlyBinding,64,10,,,False,False,False,False,"Uplink 1, Uplink 2",,loadbalance_srcid,GAH-Boston-DC
+VLAN20-Data,dvS-GAH-Prod,dvportgroup-102,earlyBinding,32,20,,,False,False,False,False,"Uplink 1, Uplink 2",,loadbalance_srcid,GAH-Boston-DC
+VLAN25-SQL-HB,dvS-GAH-Prod,dvportgroup-103,earlyBinding,8,25,,,False,False,False,False,Uplink 2,Uplink 1,failover_explicit,GAH-Boston-DC
+VLAN30-Infra,dvS-GAH-Prod,dvportgroup-104,earlyBinding,32,30,,,False,False,False,False,"Uplink 1, Uplink 2",,loadbalance_srcid,GAH-Boston-DC
+VLAN50-Dev,dvS-GAH-Prod,dvportgroup-105,earlyBinding,16,50,,,False,True,True,True,"Uplink 1, Uplink 2",,loadbalance_srcid,GAH-Boston-DC
+dvS-GAH-Prod-DVUplinks,dvS-GAH-Prod,dvportgroup-100,earlyBinding,20,0-4094,,,False,False,False,False,,,loadbalance_srcid,GAH-Boston-DC
+VLAN40-PCI,dvS-GAH-PCI,dvportgroup-201,earlyBinding,16,40,,,False,False,False,False,"Uplink 1, Uplink 2",,loadbalance_srcid,GAH-Boston-DC
+dvS-GAH-PCI-DVUplinks,dvS-GAH-PCI,dvportgroup-200,earlyBinding,4,0-4094,,,False,False,False,False,,,loadbalance_srcid,GAH-Boston-DC

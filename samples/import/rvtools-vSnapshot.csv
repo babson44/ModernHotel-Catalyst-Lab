@@ -1,0 +1,4 @@
+VM,Powerstate,Name,Description,Date / time,Filename,Size MiB (vmsn),Size MiB (total),Quiesced,State,Datacenter,Cluster,Host,VM ID,VM UUID
+GAH-PMS01,poweredOn,Before PMS 8.2 upgrade,Vendor upgrade - keep until sign-off,2023-11-04 22:51:16,[DS-PROD01-VMFS] GAH-PMS01/GAH-PMS01-Snapshot1.vmsn,16391,48213,False,poweredOn,GAH-Boston-DC,CL-PROD-01,esx02.grandazure.local,vm-2018,4210b7e3-8d2c-4f1a-9b6e-3c5a7d00a018
+GAH-WEB03,poweredOn,pre-patch June 2024,Monthly patching,2024-06-12 21:58:40,[DS-PROD01-VMFS] GAH-WEB03/GAH-WEB03-Snapshot2.vmsn,8199,21460,True,poweredOn,GAH-Boston-DC,CL-PROD-01,esx03.grandazure.local,vm-2003,4210b7e3-8d2c-4f1a-9b6e-3c5a7d00a003
+GAH-DEV01,poweredOff,clean baseline,Ubuntu 18.04 + JDK 8 + Tomcat 9,2024-02-27 10:15:02,[DS-PROD01-VMFS] GAH-DEV01/GAH-DEV01-Snapshot1.vmsn,0,6144,False,poweredOff,GAH-Boston-DC,CL-PROD-01,esx03.grandazure.local,vm-2030,4210b7e3-8d2c-4f1a-9b6e-3c5a7d00a030

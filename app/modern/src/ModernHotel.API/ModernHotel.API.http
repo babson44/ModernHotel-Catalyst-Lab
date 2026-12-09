@@ -1,0 +1,60 @@
+@ModernHotel.API_HostAddress = http://localhost:5237
+
+GET {{ModernHotel.API_HostAddress}}/health
+Accept: text/plain
+
+###
+
+GET {{ModernHotel.API_HostAddress}}/health/ready
+Accept: text/plain
+
+###
+
+GET {{ModernHotel.API_HostAddress}}/api/summary
+Accept: application/json
+
+###
+
+GET {{ModernHotel.API_HostAddress}}/api/rooms?availableOnly=true
+Accept: application/json
+
+###
+
+GET {{ModernHotel.API_HostAddress}}/api/guests
+Accept: application/json
+
+###
+
+POST {{ModernHotel.API_HostAddress}}/api/guests
+Content-Type: application/json
+
+{
+  "firstName": "Ada",
+  "lastName": "Lovelace",
+  "email": "ada.lovelace@example.com",
+  "phone": "+44 20 7946 0000",
+  "address": "London, UK",
+  "nationality": "British"
+}
+
+###
+
+GET {{ModernHotel.API_HostAddress}}/api/reservations?status=Confirmed
+Accept: application/json
+
+###
+
+POST {{ModernHotel.API_HostAddress}}/api/reservations
+Content-Type: application/json
+
+{
+  "guestId": 1,
+  "roomId": 1,
+  "checkInDate": "2030-01-10",
+  "checkOutDate": "2030-01-12",
+  "adults": 2,
+  "children": 0,
+  "specialRequests": "Late arrival"
+}
+
+###

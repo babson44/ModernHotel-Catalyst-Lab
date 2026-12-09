@@ -1,0 +1,64 @@
+@using System.Collections.Generic
+@model IList<Room>
+@{
+    ViewBag.Title = "Rooms";
+    var rates = ViewBag.RoomRates as IList<RoomRate>;
+}
+
+<div class="page-header">
+    <h1>Rooms <small>@Model.Count rooms</small></h1>
+</div>
+
+<table class="table table-hover">
+    <thead>
+        <tr>
+            <th>Room</th>
+            <th>Type</th>
+            <th>Floor</th>
+            <th>Beds</th>
+            <th>Sleeps</th>
+            <th class="text-right">Rack rate</th>
+            <th>Description</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var room in Model)
+        {
+            <tr class="@(room.IsActive ? "" : "text-muted")">
+                <td><strong>@Html.ActionLink(room.RoomNumber, "Details", new { id = room.Id })</strong></td>
+                <td><span class="label roomtype-@room.Type.ToString().ToLowerInvariant()">@room.Type</span></td>
+                <td>@room.Floor</td>
+                <td>@room.BedCount</td>
+                <td>@room.MaxOccupancy</td>
+                <td class="text-right">@LegacyContext.FormatMoney(room.RatePerNight)</td>
+                <td>@room.Description</td>
+                <td>
+                    @if (!(ViewBag.ReadOnly ?? false) && room.IsActive)
+                    {
+                        @Html.ActionLink("Book", "Create", "Reservations", new { roomId = room.Id }, new { @class = "btn btn-xs btn-primary" })
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (rates != null && rates.Count > 0)
+{
+    <h3>Rate card</h3>
+    <table class="table table-condensed rate-card">
+        <thead><tr><th>Room type</th><th class="text-right">Base rate</th><th class="text-right">Weekend uplift (Fri/Sat)</th></tr></thead>
+        <tbody>
+            @foreach (var rate in rates)
+            {
+                <tr>
+                    <td>@rate.TypeName</td>
+                    <td class="text-right">@LegacyContext.FormatMoney(rate.BaseRate)</td>
+                    <td class="text-right">@rate.WeekendUpliftPercent.ToString("0.#")%</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="text-muted small">Stays of 3-6 nights get 5% off, 7+ nights get 10% off (computed by the HotelLegacy.Services rates engine).</p>
+}

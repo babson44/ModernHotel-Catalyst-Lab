@@ -1,0 +1,198 @@
+// ModernHotel Catalyst Lab — main template (resource-group scope).
+// Deploys a simulated on-premises hotel datacenter (nested Hyper-V host in Azure) ready to be discovered,
+// assessed, planned and migrated with Azure Catalyst (formerly Azure Migrate), plus an empty landing zone.
+// Expensive migration targets (SQL MI, AKS, ACA, App Service, PostgreSQL, Azure Files) are NOT deployed here —
+// see targets/.
+targetScope = 'resourceGroup'
+
+metadata name = 'ModernHotel Catalyst Lab'
+metadata description = 'Nested Hyper-V "on-prem" hotel estate for Azure Catalyst + GitHub Copilot modernization labs.'
+
+@description('Azure region. Use a region in a US Catalyst project geography (e.g. centralus, westus2) that has Esv5 capacity.')
+param location string = resourceGroup().location
+
+@minLength(3)
+@maxLength(8)
+@description('Short lowercase prefix used in resource names.')
+param namePrefix string = 'mhcat'
+
+@description('Optional azd environment name (tagging only).')
+param environmentName string = ''
+
+@description('Admin user name for the host, nested guests and physical server.')
+param adminUsername string = 'labadmin'
+
+@secure()
+@minLength(12)
+@description('Admin password (12+ chars, complex). Stored in Key Vault as lab-admin-password; never written to disk in clear text.')
+param adminPassword string
+
+@description('Hyper-V host size. Must support nested virtualization and Gen1 images, with >= 128 GB RAM for the full estate + appliance. (Dv6/Ev6 are Gen2/NVMe-only and are not offered.)')
+@allowed([
+  'Standard_E16s_v5'
+  'Standard_E16ds_v5'
+  'Standard_E20s_v5'
+  'Standard_E20ds_v5'
+  'Standard_E32s_v5'
+  'Standard_E32ds_v5'
+  'Standard_D32s_v5'
+  'Standard_D32ds_v5'
+])
+param hostVmSize string = 'Standard_E16s_v5'
+
+@minValue(512)
+@maxValue(4095)
+@description('Host data disk size in GB (nested VHDX files, ISO/VHD media, appliance).')
+param hostDataDiskSizeGB int = 1024
+
+@description('Enable daily auto-shutdown of the host and physical-server VMs.')
+param autoShutdownEnabled bool = true
+
+@description('Auto-shutdown time (HHmm, 24h).')
+param autoShutdownTime string = '1900'
+
+@description('Auto-shutdown time zone (Windows time zone ID, e.g. UTC, Pacific Standard Time, W. Europe Standard Time).')
+param autoShutdownTimeZone string = 'UTC'
+
+@description('Deploy Azure Bastion (Standard). Required to reach the host unless you have other connectivity.')
+param deployBastion bool = true
+
+@description('Deploy the optional "physical" server hotel-legacy-phys (agent-based migration scenario).')
+param deployPhysicalServer bool = true
+
+@description('Size of the simulated physical server.')
+@allowed([
+  'Standard_B2ms'
+  'Standard_B2s'
+  'Standard_D2s_v5'
+  'Standard_D2as_v5'
+])
+param physicalServerVmSize string = 'Standard_B2ms'
+
+@description('Deploy a Recovery Services vault.')
+param deployRecoveryVault bool = true
+
+@description('Peer the on-prem VNet with the landing-zone VNet (simulates hybrid connectivity).')
+param peerLandingZone bool = true
+
+@description('GitHub repo (owner/name) whose Releases provide the prebuilt app packages.')
+param appReleaseRepo string = 'babson44/ModernHotel-Catalyst-Lab'
+
+@description('Release tag whose assets are installed into the nested guests.')
+param appReleaseTag string = 'v0.1.0'
+
+@description('Base URI of the repo content used to fetch scripts (must end with /). Pinned to a release tag by default.')
+param _artifactsLocation string = 'https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.0/'
+
+@secure()
+@description('SAS token for _artifactsLocation (leave empty for public GitHub).')
+param _artifactsLocationSasToken string = ''
+
+@description('Optional Entra object ID of the lab user; grants Key Vault Secrets User to read lab-admin-password.')
+param userPrincipalId string = ''
+
+var tags = union({
+  workload: 'modernhotel-catalyst-lab'
+  'lab-purpose': 'azure-catalyst-migration-demo'
+}, empty(environmentName) ? {} : {
+  'azd-env-name': environmentName
+})
+
+module network 'modules/network.bicep' = {
+  name: 'network'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    peerLandingZone: peerLandingZone
+    tags: tags
+  }
+}
+
+module platform 'modules/platform.bicep' = {
+  name: 'platform'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    adminPassword: adminPassword
+    userPrincipalId: userPrincipalId
+    deployRecoveryVault: deployRecoveryVault
+    tags: tags
+  }
+}
+
+module bastion 'modules/bastion.bicep' = if (deployBastion) {
+  name: 'bastion'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    subnetId: network.outputs.bastionSubnetId
+    tags: tags
+  }
+}
+
+module hypervHost 'modules/hyperv-host.bicep' = {
+  name: 'hyperv-host'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    vmSize: hostVmSize
+    adminUsername: adminUsername
+    adminPassword: adminPassword
+    dataDiskSizeGB: hostDataDiskSizeGB
+    subnetId: network.outputs.hostSubnetId
+    autoShutdownEnabled: autoShutdownEnabled
+    autoShutdownTime: autoShutdownTime
+    autoShutdownTimeZone: autoShutdownTimeZone
+    tags: tags
+  }
+}
+
+module hostBootstrap 'modules/host-bootstrap.bicep' = {
+  name: 'host-bootstrap'
+  params: {
+    location: location
+    vmName: hypervHost.outputs.vmName
+    hostPrincipalId: hypervHost.outputs.principalId
+    keyVaultName: platform.outputs.keyVaultName
+    adminUsername: adminUsername
+    artifactsLocation: _artifactsLocation
+    artifactsLocationSasToken: _artifactsLocationSasToken
+    appReleaseRepo: appReleaseRepo
+    appReleaseTag: appReleaseTag
+    tags: tags
+  }
+}
+
+module physicalServer 'modules/physical-server.bicep' = if (deployPhysicalServer) {
+  name: 'physical-server'
+  params: {
+    location: location
+    vmSize: physicalServerVmSize
+    adminUsername: adminUsername
+    adminPassword: adminPassword
+    subnetId: network.outputs.physicalSubnetId
+    artifactsLocation: _artifactsLocation
+    artifactsLocationSasToken: _artifactsLocationSasToken
+    appReleaseRepo: appReleaseRepo
+    appReleaseTag: appReleaseTag
+    autoShutdownEnabled: autoShutdownEnabled
+    autoShutdownTime: autoShutdownTime
+    autoShutdownTimeZone: autoShutdownTimeZone
+    tags: tags
+  }
+}
+
+output hostVmName string = hypervHost.outputs.vmName
+output hostPrivateIp string = hypervHost.outputs.privateIp
+output bastionName string = deployBastion ? 'bas-${namePrefix}' : ''
+output keyVaultName string = platform.outputs.keyVaultName
+@description('Lets azd re-read lab-admin-password from Key Vault on subsequent `azd up` runs.')
+output AZURE_KEY_VAULT_NAME string = platform.outputs.keyVaultName
+output migrateProjectName string = platform.outputs.migrateProjectName
+output recoveryVaultName string = platform.outputs.recoveryVaultName
+output logAnalyticsName string = platform.outputs.logAnalyticsName
+output onpremVnetName string = network.outputs.onpremVnetName
+output landingZoneVnetName string = network.outputs.lzVnetName
+output natGatewayPublicIp string = network.outputs.natPublicIp
+output physicalServerName string = deployPhysicalServer ? 'hotel-legacy-phys' : ''
+output nextSteps string = 'Connect to ${hypervHost.outputs.vmName} with Bastion and open C:\\Lab\\LAB-STATUS.md. Bootstrap takes ~2-3 hours. Then follow docs/02-discover-appliance.md.'

@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+# ModernHotel Catalyst Lab — infrastructure-only azd project.
+# Apps are NOT deployed by azd: the Hyper-V host bootstrap installs prebuilt packages from GitHub Releases
+# into the nested "on-premises" guests. Usage:
+#   azd auth login
+#   azd env new mhcat-lab
+#   azd env set AZURE_LOCATION centralus
+#   azd up            # prompts for subscription + resource group; adminPassword is generated if not set
+name: modernhotel-catalyst-lab
+metadata:
+  template: modernhotel-catalyst-lab@0.1.0
+infra:
+  provider: bicep
+  path: infra
+  module: main
+hooks:
+  postprovision:
+    windows:
+      shell: pwsh
+      run: |
+        Write-Host ""
+        Write-Host "Infrastructure deployed. The Hyper-V host now builds the nested hotel estate (~2-3 h)."
+        Write-Host "Admin password: Key Vault secret 'lab-admin-password' in $env:KEYVAULTNAME"
+        Write-Host "Connect: Azure portal > $env:HOSTVMNAME > Connect > Bastion, then open C:\Lab\LAB-STATUS.md"
+        Write-Host "Next: docs/02-discover-appliance.md"
+      continueOnError: true
+    posix:
+      shell: sh
+      run: |
+        echo ""
+        echo "Infrastructure deployed. The Hyper-V host now builds the nested hotel estate (~2-3 h)."
+        echo "Admin password: Key Vault secret 'lab-admin-password' in $KEYVAULTNAME"
+        echo "Connect: Azure portal > $HOSTVMNAME > Connect > Bastion, then open C:\\Lab\\LAB-STATUS.md"
+        echo "Next: docs/02-discover-appliance.md"
+      continueOnError: true

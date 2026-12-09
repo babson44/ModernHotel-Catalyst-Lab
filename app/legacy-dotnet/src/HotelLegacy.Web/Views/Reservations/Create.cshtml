@@ -1,0 +1,102 @@
+@model ReservationCreateViewModel
+@{
+    ViewBag.Title = "New reservation";
+}
+
+<div class="page-header">
+    <h1>New reservation</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        @using (Html.BeginForm("Create", "Reservations", FormMethod.Post, new { id = "reservation-form", @class = "form-horizontal" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.GuestId, new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-9">
+                    @Html.DropDownListFor(m => m.GuestId, Model.Guests, "-- select guest --", new { @class = "form-control" })
+                    @Html.ValidationMessageFor(m => m.GuestId, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="form-group">
+                @Html.LabelFor(m => m.RoomId, new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-9">
+                    @Html.DropDownListFor(m => m.RoomId, Model.Rooms, "-- select room --", new { @class = "form-control js-quote-input" })
+                    @Html.ValidationMessageFor(m => m.RoomId, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="form-group">
+                @Html.LabelFor(m => m.CheckInDate, new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-4">
+                    @Html.TextBoxFor(m => m.CheckInDate, "{0:yyyy-MM-dd}", new { @class = "form-control js-quote-input", type = "date" })
+                    @Html.ValidationMessageFor(m => m.CheckInDate, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="form-group">
+                @Html.LabelFor(m => m.CheckOutDate, new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-4">
+                    @Html.TextBoxFor(m => m.CheckOutDate, "{0:yyyy-MM-dd}", new { @class = "form-control js-quote-input", type = "date" })
+                    @Html.ValidationMessageFor(m => m.CheckOutDate, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="form-group">
+                @Html.LabelFor(m => m.Adults, new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-2">
+                    @Html.TextBoxFor(m => m.Adults, new { @class = "form-control js-quote-input", type = "number", min = "1", max = "6" })
+                    @Html.ValidationMessageFor(m => m.Adults, "", new { @class = "text-danger" })
+                </div>
+                @Html.LabelFor(m => m.Children, new { @class = "col-sm-2 control-label" })
+                <div class="col-sm-2">
+                    @Html.TextBoxFor(m => m.Children, new { @class = "form-control js-quote-input", type = "number", min = "0", max = "6" })
+                    @Html.ValidationMessageFor(m => m.Children, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="form-group">
+                @Html.LabelFor(m => m.SpecialRequests, new { @class = "col-sm-3 control-label" })
+                <div class="col-sm-9">
+                    @Html.TextAreaFor(m => m.SpecialRequests, 3, 40, new { @class = "form-control" })
+                    @Html.ValidationMessageFor(m => m.SpecialRequests, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="col-sm-offset-3 col-sm-9">
+                    <button type="submit" name="command" value="quote" class="btn btn-default">Get quote</button>
+                    <button type="submit" name="command" value="book" class="btn btn-primary">Book reservation</button>
+                    @Html.ActionLink("Cancel", "Index", null, new { @class = "btn btn-link" })
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-md-5">
+        <div class="panel panel-default" id="quote-panel" data-quote-url="@Url.Action("QuoteJson", "Reservations")">
+            <div class="panel-heading">Rate quote</div>
+            <div class="panel-body">
+                @if (!string.IsNullOrEmpty(Model.QuoteWarning))
+                {
+                    <div class="alert alert-warning">@Model.QuoteWarning</div>
+                }
+                <div id="quote-live" class="text-muted small"></div>
+                @if (Model.Quote != null)
+                {
+                    <table class="table table-condensed">
+                        <tr><td>Room</td><td class="text-right">@Model.Quote.RoomNumber (@Model.Quote.RoomType)</td></tr>
+                        <tr><td>Nights</td><td class="text-right">@Model.Quote.Nights (@Model.Quote.WeekendNights weekend)</td></tr>
+                        <tr><td>Base nightly rate</td><td class="text-right">@LegacyContext.FormatMoney(Model.Quote.BaseNightlyRate)</td></tr>
+                        <tr><td>Subtotal</td><td class="text-right">@LegacyContext.FormatMoney(Model.Quote.Subtotal)</td></tr>
+                        <tr><td>Length-of-stay discount (@Model.Quote.LengthOfStayDiscountPercent.ToString("0.#")%)</td><td class="text-right">-@LegacyContext.FormatMoney(Model.Quote.DiscountAmount)</td></tr>
+                        <tr class="info"><th>Total</th><th class="text-right">@LegacyContext.FormatMoney(Model.Quote.TotalAmount)</th></tr>
+                    </table>
+                    <p class="small text-muted">@Model.Quote.Message</p>
+                }
+                else
+                {
+                    <p class="text-muted">Choose a room and dates, then click <em>Get quote</em>. Quotes come from the WCF rates service (@LegacyContext.RatesServiceUrl).</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

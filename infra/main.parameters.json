@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": {
+      "value": "${AZURE_LOCATION}"
+    },
+    "environmentName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "namePrefix": {
+      "value": "${LAB_NAME_PREFIX=mhcat}"
+    },
+    "adminUsername": {
+      "value": "${LAB_ADMIN_USERNAME=labadmin}"
+    },
+    "adminPassword": {
+      "value": "$(secretOrRandomPassword ${AZURE_KEY_VAULT_NAME} lab-admin-password)"
+    },
+    "hostVmSize": {
+      "value": "${LAB_HOST_VM_SIZE=Standard_E16s_v5}"
+    },
+    "autoShutdownTime": {
+      "value": "${LAB_AUTO_SHUTDOWN_TIME=1900}"
+    },
+    "autoShutdownTimeZone": {
+      "value": "${LAB_AUTO_SHUTDOWN_TZ=UTC}"
+    },
+    "appReleaseTag": {
+      "value": "${LAB_RELEASE_TAG=v0.1.0}"
+    },
+    "_artifactsLocation": {
+      "value": "${LAB_ARTIFACTS_LOCATION=https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.0/}"
+    },
+    "userPrincipalId": {
+      "value": "${AZURE_PRINCIPAL_ID}"
+    }
+  }
+}

@@ -1,0 +1,78 @@
+name: Release
+
+# Builds every app package and attaches them to a GitHub Release. The lab host and the "physical" server download
+# these assets from https://github.com/<repo>/releases/download/<appReleaseTag>/<asset>.
+#
+#   Tag push:  git tag v0.1.0 && git push origin v0.1.0
+#   Manual:    Actions > Release > Run workflow (tag input, e.g. v0.1.0)
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create or update (e.g. v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  legacy-dotnet:
+    uses: ./.github/workflows/build-legacy-dotnet.yml
+
+  legacy-java:
+    uses: ./.github/workflows/build-legacy-java.yml
+
+  modern:
+    uses: ./.github/workflows/build-modern.yml
+
+  bicep:
+    uses: ./.github/workflows/bicep-build.yml
+
+  release:
+    name: Publish GitHub Release
+    needs: [legacy-dotnet, legacy-java, modern, bicep]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Verify the 7 lab assets are present
+        run: |
+          set -euo pipefail
+          ls -l artifacts
+          for f in hotel-web-legacy.zip hotel-svc-legacy.zip hotel-db-sqlserver.sql loyalty.war loyalty-db-postgres.sql modern-hotel-api.zip modern-hotel-web.zip; do
+            test -s "artifacts/$f" || { echo "::error::missing release asset $f"; exit 1; }
+          done
+          (cd artifacts && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Create or update the release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists - replacing assets"
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            gh release create "$TAG" artifacts/* \
+              --title "ModernHotel Catalyst Lab $TAG" \
+              --notes "Prebuilt packages installed by the lab bootstrap (deploy with appReleaseTag=$TAG). See README.md and docs/01-deploy.md." \
+              --target "$GITHUB_SHA"
+          fi

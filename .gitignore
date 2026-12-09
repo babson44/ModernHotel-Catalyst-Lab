@@ -1,0 +1,39 @@
+# Coordinator import scratch (never commit)
+_import/
+
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+packages/
+TestResults/
+*.nupkg
+
+# Java / Maven
+target/
+*.class
+.idea/
+*.iml
+
+# Node
+node_modules/
+
+# azd / local env & secrets
+.azure/
+.env
+app/modern/.env
+*.pfx
+*.publishsettings
+
+# Build outputs from workflows / local packaging
+dist/
+*.tmp
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.impeccable/

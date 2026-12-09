@@ -1,0 +1,171 @@
+name: Build legacy .NET (HotelLegacy)
+
+# Builds the intentionally legacy .NET Framework 4.8 solution in app/legacy-dotnet and publishes
+# the release assets consumed by the lab installer:
+#   hotel-web-legacy   -> hotel-web-legacy.zip   (HotelLegacy.Web site root at zip root)
+#   hotel-svc-legacy   -> hotel-svc-legacy.zip   (HotelLegacy.Services site root at zip root)
+#   hotel-db-sqlserver -> hotel-db-sqlserver.sql (idempotent schema + seed for SQL Server 2016)
+# Reused by release.yml through workflow_call.
+
+on:
+  push:
+    paths:
+      - 'app/legacy-dotnet/**'
+      - '.github/workflows/build-legacy-dotnet.yml'
+  pull_request:
+    paths:
+      - 'app/legacy-dotnet/**'
+      - '.github/workflows/build-legacy-dotnet.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and publish HotelLegacy
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      SOLUTION: app/legacy-dotnet/HotelLegacy.sln
+      CONFIGURATION: Release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Check .NET Framework 4.8 targeting pack
+        run: |
+          $refAssemblies = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
+          if (-not (Test-Path $refAssemblies)) {
+            Write-Error "The .NET Framework 4.8 targeting pack was not found at '$refAssemblies'. Pin runs-on to windows-2022 or install the Developer Pack."
+            exit 1
+          }
+          Write-Host "Found $refAssemblies"
+
+      - name: Restore NuGet packages (packages.config)
+        run: nuget restore $env:SOLUTION -NonInteractive
+
+      - name: Build solution
+        run: |
+          msbuild $env:SOLUTION /m /nologo /verbosity:minimal "/p:Configuration=$env:CONFIGURATION" "/p:Platform=Any CPU"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish HotelLegacy.Web and HotelLegacy.Services (FileSystem)
+        run: |
+          $sol = Join-Path $env:GITHUB_WORKSPACE 'app\legacy-dotnet'
+          $projects = @{
+            web = 'app\legacy-dotnet\src\HotelLegacy.Web\HotelLegacy.Web.csproj'
+            svc = 'app\legacy-dotnet\src\HotelLegacy.Services\HotelLegacy.Services.csproj'
+          }
+          foreach ($key in $projects.Keys) {
+            $publishDir = Join-Path $env:RUNNER_TEMP "publish\$key"
+            Write-Host "Publishing $($projects[$key]) -> $publishDir"
+            msbuild $projects[$key] /nologo /verbosity:minimal `
+              "/p:Configuration=$env:CONFIGURATION" `
+              /p:DeployOnBuild=true `
+              /p:DeployDefaultTarget=WebPublish `
+              /p:WebPublishMethod=FileSystem `
+              "/p:PublishUrl=$publishDir" `
+              /p:DeleteExistingFiles=true `
+              "/p:SolutionDir=$sol\"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Verify published output
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $web = Join-Path $env:RUNNER_TEMP 'publish\web'
+          $svc = Join-Path $env:RUNNER_TEMP 'publish\svc'
+          $required = @(
+            "$web\Web.config",
+            "$web\Global.asax",
+            "$web\bin\HotelLegacy.Web.dll",
+            "$web\bin\HotelLegacy.Data.dll",
+            "$web\bin\HotelLegacy.Contracts.dll",
+            "$web\bin\System.Web.Mvc.dll",
+            "$web\App_Data\hotel-seed.xml",
+            "$web\Views\Web.config",
+            "$web\Views\Shared\_Layout.cshtml",
+            "$web\Content\Site.css",
+            "$web\Scripts\hotel-legacy.js",
+            "$svc\Web.config",
+            "$svc\ReservationService.svc",
+            "$svc\bin\HotelLegacy.Services.dll",
+            "$svc\bin\HotelLegacy.Data.dll",
+            "$svc\bin\HotelLegacy.Contracts.dll"
+          )
+          $missing = $required | Where-Object { -not (Test-Path $_) }
+          if ($missing) {
+            Write-Error ("Published output is missing:`n" + ($missing -join "`n"))
+            exit 1
+          }
+
+          foreach ($config in @("$web\Web.config", "$svc\Web.config")) {
+            if (-not (Select-String -Path $config -SimpleMatch '__HOTEL_SQL_APP_PASSWORD__' -Quiet)) {
+              Write-Error "$config must keep the __HOTEL_SQL_APP_PASSWORD__ placeholder for the installer."
+              exit 1
+            }
+          }
+
+          # Every bindingRedirect in the web site's Web.config must point at the assembly version actually shipped in bin\.
+          [xml]$webConfig = Get-Content "$web\Web.config" -Raw
+          $ns = New-Object System.Xml.XmlNamespaceManager($webConfig.NameTable)
+          $ns.AddNamespace('asm', 'urn:schemas-microsoft-com:asm.v1')
+          $failed = $false
+          foreach ($dep in $webConfig.SelectNodes('//asm:dependentAssembly', $ns)) {
+            $name = $dep.SelectSingleNode('asm:assemblyIdentity', $ns).GetAttribute('name')
+            $expected = $dep.SelectSingleNode('asm:bindingRedirect', $ns).GetAttribute('newVersion')
+            $dll = Join-Path "$web\bin" "$name.dll"
+            if (-not (Test-Path $dll)) { Write-Warning "$name.dll not in bin (redirect $expected)"; continue }
+            $actual = [System.Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString()
+            if ($actual -ne $expected) {
+              Write-Host "::error::bindingRedirect for $name targets $expected but bin contains $actual"
+              $failed = $true
+            } else {
+              Write-Host "$name $actual OK"
+            }
+          }
+          if ($failed) { exit 1 }
+
+          Get-ChildItem $web -Recurse -File | Measure-Object | ForEach-Object { Write-Host "web files: $($_.Count)" }
+          Get-ChildItem $svc -Recurse -File | Measure-Object | ForEach-Object { Write-Host "svc files: $($_.Count)" }
+
+      - name: Package release assets
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'artifacts'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Compress-Archive -Path (Join-Path $env:RUNNER_TEMP 'publish\web\*') -DestinationPath (Join-Path $out 'hotel-web-legacy.zip') -Force
+          Compress-Archive -Path (Join-Path $env:RUNNER_TEMP 'publish\svc\*') -DestinationPath (Join-Path $out 'hotel-svc-legacy.zip') -Force
+          Copy-Item 'app\legacy-dotnet\database\hotel-db-sqlserver.sql' (Join-Path $out 'hotel-db-sqlserver.sql') -Force
+          Get-ChildItem $out | Format-Table Name, Length
+
+      - name: Upload hotel-web-legacy
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotel-web-legacy
+          path: ${{ runner.temp }}/artifacts/hotel-web-legacy.zip
+          if-no-files-found: error
+
+      - name: Upload hotel-svc-legacy
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotel-svc-legacy
+          path: ${{ runner.temp }}/artifacts/hotel-svc-legacy.zip
+          if-no-files-found: error
+
+      - name: Upload hotel-db-sqlserver
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotel-db-sqlserver
+          path: ${{ runner.temp }}/artifacts/hotel-db-sqlserver.sql
+          if-no-files-found: error
