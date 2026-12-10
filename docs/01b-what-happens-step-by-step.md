@@ -299,7 +299,7 @@ if(Test-Path C:\LabPhys\state.json){Get-Content C:\LabPhys\state.json}else{"C:\L
 
 | You see | Meaning |
 |---|---|
-| `"Status": "Completed"` and `Website: OK...` | Ready. Nothing to do |
+| `"Status": "Completed"` and `Website: OK...` | Ready. Nothing to do. (Labs built before v0.1.5 may still show an old `"Error"` line from an earlier failed try: ignore it when Status is Completed) |
 | `"Status": "Running"` | Still working (.NET 4.8 install + one reboot is the slow part). Run it again in a few minutes |
 | `"Status": "Failed"` | Read `"Error"` and the last log lines; fix the cause, then run `Start-ScheduledTask -TaskName ModernHotelPhysicalSetup` |
 | `state.json not found` | Run E0 to confirm you're on `HOTEL-PHYS01`. If you are, the setup extension never ran: portal → `hotel-legacy-phys` → **Extensions + applications** → `PhysicalServerSetup` |

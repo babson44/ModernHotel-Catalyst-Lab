@@ -161,7 +161,7 @@ try {
     }
     if (-not $ok) { throw 'The legacy front-end did not return OK on /health.' }
 
-    $state['Status'] = 'Completed'; Save-State
+    $state.Remove('Error'); $state['Status'] = 'Completed'; Save-State
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
     Log 'hotel-legacy-phys is ready: http://localhost/ (discover it as a physical server - docs/06b-agent-based-physical.md).' 'OK'
 }
