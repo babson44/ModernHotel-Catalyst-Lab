@@ -782,8 +782,12 @@ function Test-LabSmoke {
         try {
             if ($t.Type -eq 'Http') {
                 $r = Invoke-WebRequest -Uri $t.Url -UseBasicParsing -TimeoutSec 20
-                $ok = ($r.StatusCode -eq 200) -and ($r.Content -like "*$($t.Expect)*")
+                # PS 5.1 returns byte[] for content types it doesn't treat as text (e.g. Spring's actuator+json).
+                $body = $r.Content
+                if ($body -is [byte[]]) { $body = [System.Text.Encoding]::UTF8.GetString($body) }
+                $ok = ($r.StatusCode -eq 200) -and ([string]$body -like "*$($t.Expect)*")
                 $detail = "HTTP $($r.StatusCode)"
+                if ($r.StatusCode -eq 200 -and -not $ok) { $detail += " (expected '$($t.Expect)' not in response)" }
             }
             else {
                 $ok = Test-NetConnection -ComputerName $t.Host -Port $t.Port -InformationLevel Quiet -WarningAction SilentlyContinue

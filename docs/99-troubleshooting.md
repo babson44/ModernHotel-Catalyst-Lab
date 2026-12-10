@@ -79,6 +79,14 @@ $d=(Get-Volume -FileSystemLabel LabData).DriveLetter; $p="${d}:\Lab\media\sql"; 
 
 On v0.1.1, `-ResetPhase Workloads` reinstalls every guest. Guests already installed are safe to redo but take longer. On v0.1.2 or later, add `-Guest hotel-sql` to redo only that server.
 
+## Smoke test "hotel-java health" fails, but the app says `{"status":"UP"}`
+
+In labs built before v0.1.3, this was a false alarm. Spring Boot labels its health response `application/vnd.spring-boot.actuator.v3+json`, and Windows PowerShell 5.1 returns that as raw bytes. If you call it yourself you'll see a column of numbers such as `123 34 115 ...`; that is `{"status":"UP"}`. From v0.1.3 the smoke test reads those bytes as text. To fix an older lab, refresh the host scripts (one line, as Administrator on the host), then re-run the affected step:
+
+```powershell
+foreach($f in 'Initialize-LabHost.ps1','LabCommon.psm1','LabManifest.psd1'){ curl.exe -sL --fail -o "C:\Lab\scripts\$f" "https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.3/scripts/host/$f" }; powershell -ExecutionPolicy Bypass -File C:\Lab\scripts\Initialize-LabHost.ps1 -Mode Run -ResetPhase SmokeTest
+```
+
 ## Appliance can't reach the Hyper-V host
 
 Always use the **IP `192.168.10.1`** as the discovery source.
