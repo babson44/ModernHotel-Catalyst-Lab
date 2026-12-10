@@ -259,6 +259,16 @@ resource onpremVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         }
       }
       {
+        name: 'snet-private-endpoints'
+        properties: {
+          addressPrefix: '10.10.10.0/24'
+          privateEndpointNetworkPolicies: 'Disabled'
+          networkSecurityGroup: {
+            id: nsgHost.id
+          }
+        }
+      }
+      {
         name: 'AzureBastionSubnet'
         properties: {
           addressPrefix: '10.10.250.0/26'
@@ -406,4 +416,5 @@ output hostSubnetId string = '${onpremVnet.id}/subnets/snet-hyperv-host'
 output physicalSubnetId string = '${onpremVnet.id}/subnets/snet-physical'
 output replicationSubnetId string = '${onpremVnet.id}/subnets/snet-replication'
 output bastionSubnetId string = '${onpremVnet.id}/subnets/AzureBastionSubnet'
+output privateEndpointSubnetId string = '${onpremVnet.id}/subnets/snet-private-endpoints'
 output natPublicIp string = natPip.properties.ipAddress

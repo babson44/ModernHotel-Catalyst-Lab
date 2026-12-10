@@ -140,6 +140,22 @@ module platform 'modules/platform.bicep' = {
   }
 }
 
+// Private access to Key Vault, so the host bootstrap works even where policy disables public network access.
+module keyVaultPrivateEndpoint 'modules/keyvault-private-endpoint.bicep' = {
+  name: 'keyvault-private-endpoint'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    keyVaultName: platform.outputs.keyVaultName
+    subnetId: network.outputs.privateEndpointSubnetId
+    vnetIds: [
+      network.outputs.onpremVnetId
+      network.outputs.lzVnetId
+    ]
+    tags: tags
+  }
+}
+
 module bastion 'modules/bastion.bicep' = if (deployBastion) {
   name: 'bastion'
   params: {
@@ -181,6 +197,9 @@ module hostBootstrap 'modules/host-bootstrap.bicep' = {
     appReleaseTag: appReleaseTag
     tags: tags
   }
+  dependsOn: [
+    keyVaultPrivateEndpoint
+  ]
 }
 
 module physicalServer 'modules/physical-server.bicep' = if (deployPhysicalServer) {

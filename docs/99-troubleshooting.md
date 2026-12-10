@@ -27,6 +27,7 @@
 |---|---|---|
 | `HyperV` | VM size without nested virtualization, or Security type Trusted Launch | Redeploy with `Standard_E16s_v5` and Security type **Standard** |
 | `Secrets` | Host identity lacks Key Vault rights / RBAC propagation delay | Wait 5 min and resume |
+| `Secrets` (HTTP 403 for ~30 min) | An Azure Policy (for example MCAPS `KeyVault_PublicNetwork_Modify`) set the vault's public network access to **Disabled** | The template adds private endpoint `pe-kv-<prefix>` and zone `privatelink.vaultcore.azure.net`. Check they exist, run `Resolve-DnsName <vault>.vault.azure.net` on the host (it should return `10.10.10.x`), then resume |
 | `Media` | Slow/failed download | See [Downloads](#downloads-slow-or-failing) |
 | `WaitGuests` | Guest didn't boot or no IP | See below |
 | `Workloads` | Release asset missing (no `v0.1.0` release yet) or SQL/.NET installer download failed | Create the GitHub Release (see README), then resume. A failed workload never blocks other guests; see `Workloads.log` |
@@ -102,7 +103,7 @@ Credentials: `HV-HOST01\labadmin` (or `.\labadmin`). The account must be local a
 
 ## Where are the lab credentials?
 
-- Admin password: Key Vault secret `lab-admin-password` (host and Windows guests).
+- Admin password: Key Vault secret `lab-admin-password` (host and Windows guests). It is the password you typed at deploy time. If a policy disabled the vault's public access, the portal can't show secrets from your laptop, but the host can still read them through the private endpoint.
 - hotel-web / hotel-svc: the SQL app login lives in `Web.config` `<connectionStrings>`, **encrypted** with `aspnet_regiis -pef` (RSA machine key). To read it on the guest as an admin, run `aspnet_regiis -pdf connectionStrings C:\inetpub\hotelweb`, then re-encrypt it with `-pef`.
 - hotel-java: the PostgreSQL password is in `/etc/loyalty/application.properties` (`root:tomcat 0640`). **This is a known lab limitation:** it is plaintext on a disposable guest. The modernized ACA version (doc 10) uses managed identity / Key Vault instead.
 
