@@ -11,7 +11,7 @@ and why, how long each step takes, and how you check progress yourself.
 | B. Azure deployment | Azure portal (ARM) | ~20–30 min | Fill in the form, then wait |
 | C. Host setup | Inside the Hyper-V host VM `vm-mhcat-hv` | ~2½–3½ hours | Nothing. Optionally watch progress |
 | D. "Physical" server setup | Inside `hotel-legacy-phys` | ~20 min (runs in parallel with C) | Nothing |
-| E. Check it's finished | Bastion → host | 2 min | Run the status script |
+| E. Check it's finished | Bastion → each VM | 2 min | Run the check commands for **that** VM (E1 host, E2 physical) |
 | F. The Catalyst journey | Azure portal + host | Your pace | Yes: follow docs 02 → 14 |
 
 ---
@@ -175,118 +175,182 @@ scheduled task, **`ModernHotelPhysicalSetup`**. That task:
    old standalone server.
 
 Progress: `C:\LabPhys\logs\setup.log` and `C:\LabPhys\state.json` (connect to `hotel-legacy-phys` with Bastion and use
-**command 7** in section E. The host commands 1–6 don't work here). Takes ~20 min. It doesn't use Key Vault.
+commands **P1–P3** in section E2. The host commands H1–H7 don't work here). Takes ~20 min. It doesn't use Key Vault.
 
 ---
 
 ## E. How to check progress (copy-paste commands)
 
-> ⚠️ Commands 1–6 below are for the **Hyper-V host `vm-mhcat-hv`** (it uses `C:\Lab`). On **`hotel-legacy-phys`**
-> they fail with "Cannot find path 'C:\Lab\state.json'". That's expected: use command 7 there instead.
+There are **two different VMs** to check. They have different folders, so each has its **own** commands.
+A command from one VM will **not** work on the other: you'll get red "Cannot find path" errors.
 
-Connect: portal → `vm-mhcat-hv` → **Connect → Bastion** → user `labadmin` + your password.
-Open **Windows PowerShell as Administrator** (Start → type *PowerShell* → right-click → *Run as administrator*).
+| | **Hyper-V host** | **"Physical" server** |
+|---|---|---|
+| Azure VM name (portal) | `vm-mhcat-hv` | `hotel-legacy-phys` |
+| Computer name (inside Windows) | `HV-HOST01` | `HOTEL-PHYS01` |
+| What it is | The "server room": runs the 6 hotel servers + the Catalyst appliance as nested VMs | A single old Windows box running the legacy hotel website |
+| Windows version | Windows Server **2022** | Windows Server **2016** |
+| Size | `Standard_E16s_v5` (16 vCPU, 128 GB RAM) | `Standard_B2ms` (2 vCPU, 8 GB RAM) |
+| IP address | `10.10.1.4` | `10.10.2.4` |
+| Disks | **C:** 256 GB (Windows)  ·  **F:** 1 TB, label `LabData` (media + nested VM disks)  ·  no temp disk | **C:** 127 GB (Windows)  ·  **D:** 16 GB `Temporary Storage` (Azure temp disk, wiped on stop. Never used by the lab) |
+| Lab folders | `C:\Lab` (scripts, logs, tools, keys, state)  ·  `F:\Lab` (media, artifacts, VM disks) | `C:\LabPhys` (logs, downloads, state)  ·  `C:\inetpub\hotelweb` (website) |
+| Background setup task | `ModernHotelLabBootstrap` | `ModernHotelPhysicalSetup` (deletes itself when finished) |
+| Main log | `C:\Lab\logs\bootstrap.log` | `C:\LabPhys\logs\setup.log` |
+| Setup takes | ~2½–3½ hours | ~20 minutes |
+| Commands to use | **E0, then H1–H7** | **E0, then P1–P3** |
+
+**How to connect (same for both):** portal → open the VM (`vm-mhcat-hv` **or** `hotel-legacy-phys`) → **Connect → Bastion**
+→ user `labadmin` + your password. Then open **Windows PowerShell as Administrator** (Start → type *PowerShell* →
+right-click → *Run as administrator*).
 
 > 💡 **Paste tip:** Bastion can reverse the order of multi-line pastes. Every command below is **one line** on
 > purpose. Paste with the Bastion clipboard (the `>>` arrows on the left edge of the browser), then press Enter.
+> Type `cls` + Enter first if the window is full of old output.
 
-**1) Where is it now? (the most useful one)**
+### E0. First, on either VM: "Which VM am I on, and what disks does it have?"
 
 ```powershell
-$s=Get-Content C:\Lab\state.json -Raw|ConvertFrom-Json; "OVERALL: $($s.Status)   STEP: $($s.CurrentPhase)"; $s.Phases.PSObject.Properties|%{"{0,-12} {1,-14} tries={2}  {3}" -f $_.Name,$_.Value.Status,$_.Value.Attempts,$_.Value.Error}; $log=Get-ChildItem C:\Lab\logs|Sort-Object LastWriteTime|Select-Object -Last 1; "--- $($log.Name) ---"; Get-Content $log.FullName -Tail 20
+"Computer: $env:COMPUTERNAME"; Get-Volume | Where-Object DriveLetter | Sort-Object DriveLetter | Format-Table DriveLetter, FileSystemLabel, @{n='SizeGB';e={[math]::Round($_.Size/1GB)}}, @{n='FreeGB';e={[math]::Round($_.SizeRemaining/1GB)}} -AutoSize
+```
+
+| You see | You are on | Use |
+|---|---|---|
+| `Computer: HV-HOST01`, drives **C** (~256 GB) and **F** `LabData` (~1024 GB) | the Hyper-V host `vm-mhcat-hv` | **E1 (H1–H7)** |
+| `Computer: HOTEL-PHYS01`, drives **C** (~127 GB) and **D** `Temporary Storage` (~16 GB) | the physical server `hotel-legacy-phys` | **E2 (P1–P3)** |
+
+On the host, **F:** appears only after setup step 1 (*Disk*), a few minutes after deployment. If it's missing later, see section G.
+
+---
+
+### E1. On the Hyper-V host `vm-mhcat-hv` only
+
+**H1) Where is it now? (the most useful one)**
+
+```powershell
+if(-not(Test-Path C:\Lab\state.json)){"C:\Lab\state.json not found: you are NOT on vm-mhcat-hv (run E0), or setup has not started yet"}else{$s=Get-Content C:\Lab\state.json -Raw|ConvertFrom-Json; "OVERALL: $($s.Status)   STEP: $($s.CurrentPhase)"; $s.Phases.PSObject.Properties|%{"{0,-12} {1,-14} tries={2}  {3}" -f $_.Name,$_.Value.Status,$_.Value.Attempts,$_.Value.Error}; $log=Get-ChildItem C:\Lab\logs|Sort-Object LastWriteTime|Select-Object -Last 1; "--- $($log.Name) ---"; Get-Content $log.FullName -Tail 20}
 ```
 
 | You see | Meaning |
 |---|---|
-| `OVERALL: Running` | Working normally. Look at `STEP:` for the current step |
+| `OVERALL: Running` | Working normally. `STEP:` tells you which of the 13 steps (section C) |
 | `OVERALL: Completed` | Finished, everything passed |
-| `OVERALL: CompletedWithWarnings` | Finished, but a non-critical step (e.g. one app or a tool download) had a problem. The lab is usable; check which step says `Warning` |
-| `OVERALL: Failed` | A critical step failed 3 times. The last log lines say why (see section G) |
-| A step showing `RebootPending` | It's about to reboot or just rebooted; your Bastion session may disconnect. Reconnect in ~3 min |
+| `OVERALL: CompletedWithWarnings` | Finished, but a non-critical step had a problem. The lab is usable; look for the step that says `Warning` and see section G |
+| `OVERALL: Failed` | A critical step failed 3 times. The last log lines say why (section G) |
+| A step showing `RebootPending` | The host is about to reboot or just did; Bastion disconnects. Reconnect in ~3 min |
 
-**2) Watch the log live (Ctrl+C to stop watching; setup keeps running)**
+**H2) Watch the log live** (Ctrl+C stops *watching*; setup keeps running)
 
 ```powershell
 Get-Content C:\Lab\logs\bootstrap.log -Tail 30 -Wait
 ```
 
-**3) Is the background task running?**
+**H3) Is the background task running?**
 
 ```powershell
 Get-ScheduledTask -TaskName ModernHotelLabBootstrap | Select-Object TaskName, State
 ```
 
-`Running` = actively working. `Ready` = not running right now: either finished, or stopped on a failure (check command 1).
+`Running` = actively working. `Ready` = not running right now: either finished, or stopped on a failure (run H1).
 
-**4) Which servers exist and are they on?**
+**H4) Which nested servers exist, and are they on?**
 
 ```powershell
-Get-VM | Select-Object Name, State, Uptime, @{n='IP';e={$_.NetworkAdapters.IPAddresses -join ','}}
+Get-VM | Select-Object Name, State, Uptime, @{n='IP';e={$_.NetworkAdapters.IPAddresses -join ','}} | Format-Table -AutoSize
 ```
 
-You can also open **Hyper-V Manager**. It's **empty until step 7**. That's normal for the first ~1–1½ hours.
+When finished: **7 VMs, all `Running`**: `hotel-web` .11, `hotel-svc` .12, `hotel-sql` .13, `hotel-java` .14,
+`hotel-pg` .15, `hotel-files` .16 (all `192.168.10.x`) and `azmigrate-appliance` .20. The list (and Hyper-V Manager)
+is **empty until step 7**; that's normal for the first ~1–1½ hours.
 
-**5) Full health report with live checks (after setup, or anytime)**
+**H5) Full health report with live app checks** (after setup, or anytime)
 
 ```powershell
 C:\Lab\scripts\Get-LabStatus.ps1
 ```
 
-Or double-click **"Lab status (live)"** on the desktop (it appears at step 12).
+Shows every step, every nested VM, and the **7 smoke tests** (PASS/FAIL). The same report is in
+`C:\Lab\LAB-STATUS.md` (desktop shortcut **Lab status**).
 
-**6) Is the download step progressing?**
+**H6) Are the big downloads moving?** (useful during step 5, *Media*)
 
 ```powershell
-Get-ChildItem F:\Lab\media -Recurse -File | Select-Object Name, @{n='GB';e={[math]::Round($_.Length/1GB,2)}}, LastWriteTime
+$d=(Get-Volume -FileSystemLabel LabData).DriveLetter; Get-ChildItem "${d}:\Lab\media" -Recurse -File | Select-Object Name, @{n='GB';e={[math]::Round($_.Length/1GB,2)}}, LastWriteTime | Format-Table -AutoSize
 ```
 
-Run it twice a minute apart. If the GB numbers grow, downloads are moving.
+Run it twice a minute apart. If the GB numbers grow (files ending in `.partial` are still downloading), it's working.
 
-**7) On `hotel-legacy-phys` only: is the "physical" server ready?**
-
-Connect: portal → `hotel-legacy-phys` → **Connect → Bastion** → `labadmin`. Open PowerShell as Administrator:
+**H7) Is the physical server up?** (checks `hotel-legacy-phys` from the host, without signing in to it)
 
 ```powershell
-if(Test-Path C:\LabPhys\state.json){Get-Content C:\LabPhys\state.json}else{"No C:\LabPhys\state.json yet - setup has not started"}; "--- last log lines ---"; Get-Content C:\LabPhys\logs\setup.log -Tail 15 -ErrorAction SilentlyContinue; try{"Website: " + (iwr http://localhost/health -UseBasicParsing -TimeoutSec 15).Content}catch{"Website: not answering yet"}
+try{"hotel-legacy-phys: " + (Invoke-WebRequest http://10.10.2.4/health -UseBasicParsing -TimeoutSec 15).Content}catch{"hotel-legacy-phys: not answering - $($_.Exception.Message)"}
+```
+
+`hotel-legacy-phys: OK...` = its website works. Not answering = it's still setting up or stopped; use E2 on it.
+
+---
+
+### E2. On the physical server `hotel-legacy-phys` only
+
+**P1) Is it ready? (the most useful one)**
+
+```powershell
+if(Test-Path C:\LabPhys\state.json){Get-Content C:\LabPhys\state.json}else{"C:\LabPhys\state.json not found: you are NOT on hotel-legacy-phys (run E0), or setup has not started yet"}; "--- last log lines ---"; Get-Content C:\LabPhys\logs\setup.log -Tail 15 -ErrorAction SilentlyContinue; try{"Website: " + (Invoke-WebRequest http://localhost/health -UseBasicParsing -TimeoutSec 15).Content}catch{"Website: not answering yet"}
 ```
 
 | You see | Meaning |
 |---|---|
-| `"Status": "Completed"` and `Website: OK...` | Ready. The scheduled task deletes itself when it finishes, so it's normal that `ModernHotelPhysicalSetup` is gone |
-| `"Status": "Running"` | Still working (.NET 4.8 install + reboot is the slow part). Run it again in a few minutes |
-| `"Status": "Failed"` | Read `Error` and the last log lines, fix the cause, then run `Start-ScheduledTask -TaskName ModernHotelPhysicalSetup` |
-| `No C:\LabPhys\state.json yet` | The setup extension hasn't run. In the portal, check `hotel-legacy-phys` → **Extensions + applications** → `PhysicalServerSetup` |
+| `"Status": "Completed"` and `Website: OK...` | Ready. Nothing to do |
+| `"Status": "Running"` | Still working (.NET 4.8 install + one reboot is the slow part). Run it again in a few minutes |
+| `"Status": "Failed"` | Read `"Error"` and the last log lines; fix the cause, then run `Start-ScheduledTask -TaskName ModernHotelPhysicalSetup` |
+| `state.json not found` | Run E0 to confirm you're on `HOTEL-PHYS01`. If you are, the setup extension never ran: portal → `hotel-legacy-phys` → **Extensions + applications** → `PhysicalServerSetup` |
 
-From the **host**, you can also check the physical server without signing in to it:
-`try{(iwr http://10.10.2.4/health -UseBasicParsing -TimeoutSec 15).Content}catch{$_.Exception.Message}`
+**P2) Watch the log live** (Ctrl+C stops *watching*)
 
-**Where the logs are**
+```powershell
+Get-Content C:\LabPhys\logs\setup.log -Tail 30 -Wait
+```
 
-| File | Contents |
-|---|---|
-| `C:\Lab\logs\bootstrap.log` | Everything, in order |
-| `C:\Lab\logs\<Step>.log` (e.g. `Media.log`, `Workloads.log`) | Just that step |
-| `C:\Lab\state.json` | Machine-readable progress (what command 1 reads) |
-| `C:\Lab\LAB-STATUS.md` | Human-readable summary (desktop shortcut *Lab status*) |
+**P3) What's installed? (.NET version, website, setup task)**
+
+```powershell
+".NET 4.x release: " + (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release + "  (528040 or higher = .NET 4.8)"; Import-Module WebAdministration -ErrorAction SilentlyContinue; if(Get-Command Get-Website -ErrorAction SilentlyContinue){Get-Website | Format-Table Name, State, PhysicalPath -AutoSize}else{"IIS: not installed yet (setup still running)"}; $t=Get-ScheduledTask -TaskName ModernHotelPhysicalSetup -ErrorAction SilentlyContinue; if($t){"Setup task: $($t.State)"}else{"Setup task: gone (normal once setup has completed)"}
+```
+
+When finished: release **528040 or higher**, `Default Web Site` **Started** with path `C:\inetpub\hotelweb`, and the
+setup task gone. You can also open Internet Explorer on the VM to **http://localhost**: you see the Grand Azure Hotel
+site titled *"Reporting (physical server)"*.
 
 ---
 
+**Where the logs are**
+
+| VM | File | Contents |
+|---|---|---|
+| `vm-mhcat-hv` | `C:\Lab\logs\bootstrap.log` | Everything, in order |
+| `vm-mhcat-hv` | `C:\Lab\logs\<Step>.log` (e.g. `Media.log`, `Workloads.log`) | Just that step |
+| `vm-mhcat-hv` | `C:\Lab\state.json` | Machine-readable progress (what H1 reads) |
+| `vm-mhcat-hv` | `C:\Lab\LAB-STATUS.md` | Human-readable summary (desktop shortcut *Lab status*) |
+| `hotel-legacy-phys` | `C:\LabPhys\logs\setup.log` | Everything, in order |
+| `hotel-legacy-phys` | `C:\LabPhys\state.json` | Progress (what P1 reads) |
+
+---
 ## F. How you know it's 100% done
 
 All of these are true:
 
-1. Command 1 shows **`OVERALL: Completed`** and every step is `Done`. (`CompletedWithWarnings` with only *Tools* on `Warning` is also fine.)
+1. On the host, H1 shows **`OVERALL: Completed`** and every step is `Done`. (`CompletedWithWarnings` with only *Tools* on `Warning` is also fine.)
 2. Hyper-V Manager lists **7 VMs, all Running**: hotel-sql, hotel-pg, hotel-files, hotel-svc, hotel-web, hotel-java,
    azmigrate-appliance.
 3. `C:\Lab\LAB-STATUS.md` shows **7/7 smoke tests PASS**.
 4. On the host, open Edge to **http://hotel-web** and you see the **Grand Azure Hotel** website.
 5. The desktop has the 5 lab shortcuts.
+6. On `hotel-legacy-phys`, P1 shows **`"Status": "Completed"`** and `Website: OK`.
 
 ---
 
 ## G. If something fails
 
-1. Run command 1 and read the error next to the failed step plus the last log lines.
+1. Run H1 on the host (or P1 on `hotel-legacy-phys`) and read the error next to the failed step plus the last log lines.
 2. Common causes:
 
    | Failed step | Typical cause | Fix |
