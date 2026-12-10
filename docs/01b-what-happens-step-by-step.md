@@ -174,12 +174,15 @@ scheduled task, **`ModernHotelPhysicalSetup`**. That task:
 3. Deploys the Grand Azure Hotel website in **XML data mode** (no database), so the box is self-contained like an
    old standalone server.
 
-Progress: `C:\LabPhys\logs\setup.log` and `C:\LabPhys\state.json` (connect to `hotel-legacy-phys` with Bastion).
-Takes ~20 min. It doesn't use Key Vault.
+Progress: `C:\LabPhys\logs\setup.log` and `C:\LabPhys\state.json` (connect to `hotel-legacy-phys` with Bastion and use
+**command 7** in section E. The host commands 1–6 don't work here). Takes ~20 min. It doesn't use Key Vault.
 
 ---
 
 ## E. How to check progress (copy-paste commands)
+
+> ⚠️ Commands 1–6 below are for the **Hyper-V host `vm-mhcat-hv`** (it uses `C:\Lab`). On **`hotel-legacy-phys`**
+> they fail with "Cannot find path 'C:\Lab\state.json'". That's expected: use command 7 there instead.
 
 Connect: portal → `vm-mhcat-hv` → **Connect → Bastion** → user `labadmin` + your password.
 Open **Windows PowerShell as Administrator** (Start → type *PowerShell* → right-click → *Run as administrator*).
@@ -238,6 +241,24 @@ Get-ChildItem F:\Lab\media -Recurse -File | Select-Object Name, @{n='GB';e={[mat
 ```
 
 Run it twice a minute apart. If the GB numbers grow, downloads are moving.
+
+**7) On `hotel-legacy-phys` only: is the "physical" server ready?**
+
+Connect: portal → `hotel-legacy-phys` → **Connect → Bastion** → `labadmin`. Open PowerShell as Administrator:
+
+```powershell
+if(Test-Path C:\LabPhys\state.json){Get-Content C:\LabPhys\state.json}else{"No C:\LabPhys\state.json yet - setup has not started"}; "--- last log lines ---"; Get-Content C:\LabPhys\logs\setup.log -Tail 15 -ErrorAction SilentlyContinue; try{"Website: " + (iwr http://localhost/health -UseBasicParsing -TimeoutSec 15).Content}catch{"Website: not answering yet"}
+```
+
+| You see | Meaning |
+|---|---|
+| `"Status": "Completed"` and `Website: OK...` | Ready. The scheduled task deletes itself when it finishes, so it's normal that `ModernHotelPhysicalSetup` is gone |
+| `"Status": "Running"` | Still working (.NET 4.8 install + reboot is the slow part). Run it again in a few minutes |
+| `"Status": "Failed"` | Read `Error` and the last log lines, fix the cause, then run `Start-ScheduledTask -TaskName ModernHotelPhysicalSetup` |
+| `No C:\LabPhys\state.json yet` | The setup extension hasn't run. In the portal, check `hotel-legacy-phys` → **Extensions + applications** → `PhysicalServerSetup` |
+
+From the **host**, you can also check the physical server without signing in to it:
+`try{(iwr http://10.10.2.4/health -UseBasicParsing -TimeoutSec 15).Content}catch{$_.Exception.Message}`
 
 **Where the logs are**
 
