@@ -103,6 +103,23 @@ the fixed one and resumes the setup task (finished steps are skipped):
 ```
 
 After 2–5 minutes P1 should show `"Status": "Completed"` and `Website: OK`. You can watch it with P2.
+## hotel-svc page `/ReservationService.svc` says "unable to process the request due to an internal error"
+
+The REST URLs (`/ReservationService.svc/rest/...`) and the website work fine; only the WCF service page, `?wsdl` and
+`?singleWsdl` fail. This was a bug in labs built before v0.1.5. The SOAP and REST contracts both had operations named
+`Health`, `GetRooms` and so on in the same XML namespace, so WCF could not generate the WSDL.
+The fix renames the REST operations internally; no URL changes.
+
+To fix an older lab, run this one line in PowerShell **on the host** (`vm-mhcat-hv`). It downloads the v0.1.5
+service package, copies the one fixed file (`HotelLegacy.Contracts.dll`) into hotel-svc and restarts the service:
+
+```powershell
+$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; Import-Module C:\Lab\scripts\LabCommon.psm1 -DisableNameChecking; $z="$env:TEMP\hotel-svc-legacy.zip"; $x="$env:TEMP\hotel-svc-fix"; Invoke-WebRequest https://github.com/babson44/ModernHotel-Catalyst-Lab/releases/download/v0.1.5/hotel-svc-legacy.zip -OutFile $z -UseBasicParsing; Remove-Item $x -Recurse -Force -ErrorAction SilentlyContinue; Expand-Archive $z $x; $s=New-PSSession -VMName hotel-svc -Credential (Get-LabGuestCredential -ComputerName hotel-svc); Copy-Item -ToSession $s "$x\bin\HotelLegacy.Contracts.dll" -Destination C:\inetpub\hotelsvc\bin\ -Force; Invoke-Command -Session $s { Import-Module WebAdministration; Restart-WebAppPool -Name HotelSvc }; Remove-PSSession $s; foreach($u in 'http://192.168.10.12/ReservationService.svc','http://192.168.10.12/ReservationService.svc?wsdl','http://192.168.10.12/ReservationService.svc/rest/health'){ try { '{0,-60} {1}' -f $u,(Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 60).StatusCode } catch { '{0,-60} FAIL {1}' -f $u,$_.Exception.Message } }
+```
+
+All three lines should end in `200`. Refresh `http://hotel-svc/ReservationService.svc` in Edge and you'll see the
+"You have created a service" page.
+
 ## Appliance can't reach the Hyper-V host
 
 Always use the **IP `192.168.10.1`** as the discovery source.

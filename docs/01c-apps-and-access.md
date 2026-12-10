@@ -133,10 +133,15 @@ Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components\{A5
 |---|---|
 | http://hotel-svc/ReservationService.svc | WCF service page |
 | http://hotel-svc/ReservationService.svc?wsdl | The SOAP contract (WSDL) |
+| http://hotel-svc/ReservationService.svc/rest/help | List of every REST operation |
 | http://hotel-svc/ReservationService.svc/rest/health | JSON health |
 | http://hotel-svc/ReservationService.svc/rest/rooms | Rooms as JSON |
 | http://hotel-svc/ReservationService.svc/rest/reservations | Reservations as JSON |
 | http://hotel-svc/ReservationService.svc/rest/rates/101?checkIn=2025-07-24&checkOut=2025-07-26&guests=2 | Price quote for room 101 |
+
+> **Service page shows "internal error"?** In labs built before v0.1.5, the first two links (service page and WSDL)
+> show *"The server was unable to process the request due to an internal error"*. The REST links and the website still
+> work. There's a one-line fix in [99-troubleshooting.md](99-troubleshooting.md#hotel-svc-page-reservationservicesvc-says-unable-to-process-the-request-due-to-an-internal-error).
 
 Try it from PowerShell on the host:
 
@@ -150,6 +155,12 @@ Invoke-RestMethod 'http://192.168.10.12/ReservationService.svc/rest/rates/101?ch
 - **Endpoints:** SOAP (`basicHttpBinding`) at `/ReservationService.svc`, REST at `/ReservationService.svc/rest/...`, metadata at `/mex`.
 
 ### E3. Hotel database – `hotel-sql` (which you'll move to Azure SQL Managed Instance)
+
+> **Do I have to do anything with the databases?** No. Both databases (`HotelDb` on hotel-sql and `loyalty` on hotel-pg)
+> were created, filled with sample data, and checked by the smoke tests. The apps already use them. You only need database
+> credentials once, when you add them to the Catalyst appliance during discovery
+> ([02 §E](02-discover-appliance.md#e-add-guest-credentials-software-inventory-sql-web-apps-dependencies)).
+> Everything below is for looking around.
 
 | Item | Value |
 |---|---|
@@ -169,6 +180,24 @@ Import-Module C:\Lab\scripts\LabCommon.psm1 -DisableNameChecking; $b=New-Object 
 ```powershell
 $c=New-Object System.Data.SqlClient.SqlConnection 'Server=localhost;Database=HotelDb;Integrated Security=True'; $c.Open(); $q=$c.CreateCommand(); $q.CommandText='SELECT t.name AS TableName, SUM(p.rows) AS Rows FROM sys.tables t JOIN sys.partitions p ON p.object_id=t.object_id AND p.index_id IN (0,1) GROUP BY t.name ORDER BY t.name'; $t=New-Object System.Data.DataTable; $t.Load($q.ExecuteReader()); $c.Close(); $t | Format-Table -AutoSize
 ```
+
+**C5b – optional: a point-and-click tool (SQL Server Management Studio) on the host.** It installs SSMS 22 into
+`C:\SSMS22`. A progress window opens; allow about 10–20 minutes and a few GB of disk:
+
+```powershell
+$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; $f="$env:TEMP\vs_SSMS.exe"; Invoke-WebRequest 'https://aka.ms/ssms/22/release/vs_SSMS.exe' -OutFile $f -UseBasicParsing; Start-Process $f -ArgumentList '--installPath C:\SSMS22 --passive --norestart --wait' -Wait; if(Test-Path C:\SSMS22\Common7\IDE\SSMS.exe){ 'SSMS installed - open it from the Start menu' } else { 'SSMS not found - run the line again' }
+```
+
+Then connect in one of two ways:
+
+| Sign in as | How to open SSMS | Connect dialog |
+|---|---|---|
+| **The app** (read/write `HotelDb` only) | Start menu → *SQL Server Management Studio 22* | Server `hotel-sql` · Authentication **SQL Server Authentication** · Login `hotel_app` · Password from C1 (`hotel-sql-app-password`) · tick **Trust server certificate** |
+| **Admin** (sysadmin, sees everything) | Run `runas /netonly /user:hotel-sql\labadmin C:\SSMS22\Common7\IDE\SSMS.exe` in PowerShell and type the lab password (nothing shows as you type) | Server `hotel-sql` · Authentication **Windows Authentication** · tick **Trust server certificate** |
+
+The `runas /netonly` trick makes SSMS sign in to hotel-sql as that server's own `labadmin`. The host and hotel-sql
+aren't in a domain, so that's what admin access needs. **Trust server certificate** is needed because SQL 2016 Express
+uses a self-signed certificate. In SSMS, expand *Databases → HotelDb → Tables*, then right-click a table → *Select Top 1000 Rows*.
 
 ### E4. Loyalty app – `hotel-java` (which you'll move to Azure Container Apps on Java 21)
 
@@ -208,6 +237,26 @@ Invoke-RestMethod http://192.168.10.14:8080/loyalty/api/members | Format-Table -
 ```powershell
 ssh -t labadmin@192.168.10.15 "sudo -u postgres psql -d loyalty -c 'SELECT email, tier, points_balance FROM members ORDER BY points_balance DESC;'"
 ```
+
+**C6b – open a live database prompt (psql) to look around** (it asks for the lab password):
+
+```powershell
+ssh -t labadmin@192.168.10.15 "sudo -u postgres psql -d loyalty"
+```
+
+At the `loyalty=#` prompt, try these one at a time:
+
+| Type | What it does |
+|---|---|
+| `\dt` | List the tables |
+| `\d members` | Show the columns of `members` |
+| `SELECT * FROM rewards;` | Show the rewards catalogue (SQL needs the `;` at the end) |
+| `SELECT count(*) FROM points_transactions;` | Count points transactions |
+| `\q` | Leave psql (then type `exit` to leave the server) |
+
+**Prefer a point-and-click tool?** You can install pgAdmin from [pgadmin.org](https://www.pgadmin.org/download/pgadmin-4-windows/)
+on the host and connect with: host `192.168.10.15`, port `5432`, database `loyalty`, user `loyalty_app`, password
+from C1 (`loyalty-pg-app-password`). The server accepts password sign-ins from the whole lab network.
 
 ### E6. File share – `hotel-files` (which you'll move to Azure Files with Storage Mover)
 

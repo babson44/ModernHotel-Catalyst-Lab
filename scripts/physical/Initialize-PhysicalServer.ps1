@@ -17,7 +17,7 @@
 param(
     [ValidateSet('Register', 'Run')][string]$Mode = 'Run',
     [string]$AppReleaseRepo = 'babson44/ModernHotel-Catalyst-Lab',
-    [string]$AppReleaseTag = 'v0.1.4'
+    [string]$AppReleaseTag = 'v0.1.5'
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
