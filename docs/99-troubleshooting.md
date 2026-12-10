@@ -87,6 +87,22 @@ In labs built before v0.1.3, this was a false alarm. Spring Boot labels its heal
 foreach($f in 'Initialize-LabHost.ps1','LabCommon.psm1','LabManifest.psd1'){ curl.exe -sL --fail -o "C:\Lab\scripts\$f" "https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.3/scripts/host/$f" }; powershell -ExecutionPolicy Bypass -File C:\Lab\scripts\Initialize-LabHost.ps1 -Mode Run -ResetPhase SmokeTest
 ```
 
+## `hotel-legacy-phys` setup fails: "not a valid value for the Mode variable"
+
+P1 (doc 01b, section E2) shows `"Status": "Failed"` with:
+`The variable cannot be validated because the value System.Xml.XmlElement is not a valid value for the Mode variable.`
+
+This was a bug in labs built before v0.1.4. PowerShell variable names are case-insensitive, so the step that switches the
+website to XML mode reused the script's own `$Mode` setting (which only accepts `Register` or `Run`). Remote management
+and .NET 4.8 were already done; only the website step failed. To fix an older lab, sign in to `hotel-legacy-phys`
+with Bastion, open Windows PowerShell **as Administrator** and paste this one line. It replaces the setup script with
+the fixed one and resumes the setup task (finished steps are skipped):
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.4/scripts/physical/Initialize-PhysicalServer.ps1 -OutFile C:\LabPhys\Initialize-PhysicalServer.ps1; Start-ScheduledTask -TaskName ModernHotelPhysicalSetup; "Fixed script downloaded and setup restarted. Wait ~3 minutes, then run P1 again."
+```
+
+After 2–5 minutes P1 should show `"Status": "Completed"` and `Website: OK`. You can watch it with P2.
 ## Appliance can't reach the Hyper-V host
 
 Always use the **IP `192.168.10.1`** as the discovery source.

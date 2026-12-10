@@ -86,7 +86,7 @@ Azure builds things in "waves". Each wave starts when the things it needs are re
 | # | Resource | Name | Why it exists |
 |---|---|---|---|
 | 15 | Role assignment | Key Vault Secrets Officer → host identity | Allows the host to **read** your password and **write** the generated DB passwords. |
-| 16 | Setup extension on the host | `LabBootstrap` | Downloads the 16 lab scripts (pinned to the release tag, e.g. `v0.1.3`) to `C:\Lab\scripts`, saves settings to `C:\Lab\config.json`, creates a Windows scheduled task called **`ModernHotelLabBootstrap`** and starts it. It finishes in seconds. |
+| 16 | Setup extension on the host | `LabBootstrap` | Downloads the 16 lab scripts (pinned to the release tag, e.g. `v0.1.4`) to `C:\Lab\scripts`, saves settings to `C:\Lab\config.json`, creates a Windows scheduled task called **`ModernHotelLabBootstrap`** and starts it. It finishes in seconds. |
 
 When every row shows **Succeeded** in *Resource group → Deployments*, **Azure's part is done.**
 
@@ -358,6 +358,7 @@ All of these are true:
    | Secrets (HTTP 403) | Policy disabled Key Vault public access and no private endpoint | Template now creates it automatically; see doc 99 |
    | Media | A Microsoft download link moved | Update the URL in `LabManifest.psd1`, then resume |
    | WaitGuests / Workloads | A server was slow on first boot | Just resume. These steps retry and skip finished work |
+   | `hotel-legacy-phys`: P1 says *not a valid value for the Mode variable* | Bug in labs built before v0.1.4 | One-line fix in [99-troubleshooting.md](99-troubleshooting.md#hotel-legacy-phys-setup-fails-not-a-valid-value-for-the-mode-variable) |
 
 3. **Resume** (picks up at the failed step; finished steps are skipped):
 

@@ -17,7 +17,7 @@
 param(
     [ValidateSet('Register', 'Run')][string]$Mode = 'Run',
     [string]$AppReleaseRepo = 'babson44/ModernHotel-Catalyst-Lab',
-    [string]$AppReleaseTag = 'v0.1.3'
+    [string]$AppReleaseTag = 'v0.1.4'
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -125,10 +125,11 @@ try {
         $webConfig = Join-Path $SitePath 'Web.config'
         if (-not (Test-Path $webConfig)) { throw 'Web.config not found at the zip root.' }
         [xml]$x = Get-Content $webConfig -Raw
-        $mode = $x.configuration.appSettings.add | Where-Object key -eq 'HotelDataMode'
-        if ($mode) { $mode.value = 'Xml' }
-        $title = $x.configuration.appSettings.add | Where-Object key -eq 'HotelName'
-        if ($title) { $title.value = 'Grand Azure Hotel - Reporting (physical server)' }
+        # Not $mode: PowerShell names are case-insensitive, so it would collide with the [ValidateSet] $Mode parameter.
+        $dataModeSetting = $x.configuration.appSettings.add | Where-Object key -eq 'HotelDataMode'
+        if ($dataModeSetting) { $dataModeSetting.value = 'Xml' }
+        $hotelNameSetting = $x.configuration.appSettings.add | Where-Object key -eq 'HotelName'
+        if ($hotelNameSetting) { $hotelNameSetting.value = 'Grand Azure Hotel - Reporting (physical server)' }
         $x.Save($webConfig)
 
         if (-not (Test-Path 'IIS:\AppPools\HotelWeb')) { New-WebAppPool -Name 'HotelWeb' | Out-Null }
