@@ -118,7 +118,7 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 
 > **Friendly names: letters and numbers only.** No hyphens, spaces or underscores. The appliance rejects `hv-host` with *"Friendly name must include only digits and alphabets"*, so use the names below exactly.
 
-1. **Step 1: Provide Hyper-V host credentials** → **Add credentials**: Source type **Hyper-V Host/Cluster**, friendly name **`hvhost`**, user `labadmin` (or `HV-HOST01\labadmin`), password = lab password → **Save**.
+1. **Step 1: Provide Hyper-V host credentials** → **Add credentials**: Source type **Hyper-V Host/Cluster**, friendly name **`hvhost`**, user `labadmin` (or `HV-HOST01\labadmin`), password = **the lab password** (the same one you use everywhere) → **Save**.
 2. **Step 2: Provide Hyper-V host/cluster details** → **Add discovery source** → **Add single item** → IP **`192.168.10.1`**, credentials **`hvhost`**.
 3. Validation should show **Validated**. If not, see [99 – appliance can't reach host](99-troubleshooting.md#appliance-cant-reach-the-hyper-v-host).
 
@@ -127,12 +127,14 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 1. **Step 3: Provide server credentials** → keep *Guest discovery* / *dependency analysis* toggles **On**.
 2. **Add credentials**:
 
-| Friendly name | Type | User | Notes |
-|---|---|---|---|
-| `winguests` | Windows (non-domain) | `labadmin` | hotel-web, hotel-svc, hotel-sql, hotel-files |
-| `linuxguests` | Linux (non-domain) | `labadmin` | hotel-java, hotel-pg (sudo NOPASSWD configured) |
-| `sqlauth` *(optional)* | SQL Server authentication | dedicated discovery login | Only if Windows auth to SQL fails – `sa` is disabled; `hotel_app` lacks server-level permissions. Create a least-privilege login using the script on Learn. |
-| `pgauth` *(preview, if offered)* | PostgreSQL | a role with `pg_read_all_settings`/`pg_monitor` | For PostgreSQL discovery – verify credential type in the appliance |
+| Friendly name | Credentials type | Username | Password | Add it? |
+|---|---|---|---|---|
+| `winguests` | Windows (Non-domain) | `labadmin` | **the lab password**, the same one you use for Bastion and the host | ✅ **Yes**. It covers hotel-web, hotel-svc, hotel-sql and hotel-files. It also covers **SQL Server** discovery: `labadmin` is a local admin, and local admins are SQL `sysadmin` on hotel-sql. |
+| `linuxguests` | Linux (Non-domain) | `labadmin` | **the lab password** (same) | ✅ **Yes**. It covers hotel-java and hotel-pg (`labadmin` has sudo NOPASSWD). |
+| `sqlauth` | SQL Server authentication | – | – | ⏭️ **Skip**. Not needed, because `winguests` already gives Windows auth to SQL. (`sa` is disabled, and `hotel_app` lacks server-level rights.) |
+| `pgauth` | PostgreSQL (preview) | – | – | ⏭️ **Skip for now**. The lab has no PostgreSQL discovery role. The server itself is still found through `linuxguests`. |
+
+> The lab password is the one you typed in the **Deploy to Azure** form. Forgot it? It's stored in the lab Key Vault `kv-<prefix>-…` as secret **`lab-admin-password`**. Every `labadmin` account uses it: the host, the 6 guest VMs and `hotel-legacy-phys`.
 
 3. **Start discovery**.
 
