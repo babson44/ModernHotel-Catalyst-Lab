@@ -179,6 +179,7 @@ These are rough **pay-as-you-go list-price estimates** for a US region at the ti
 | [00-prereqs](docs/00-prereqs.md) | Roles, resource providers, Catalyst/Copilot tenant settings, region |
 | [01-deploy](docs/01-deploy.md) | Deploy, monitor bootstrap, parameters |
 | [01b-what-happens-step-by-step](docs/01b-what-happens-step-by-step.md) | Plain-English walkthrough: every resource, every bootstrap step, how to check progress |
+| [01c-apps-and-access](docs/01c-apps-and-access.md) | Every app, server, URL and sign-in, plus one-line health checks |
 | [02-discover-appliance](docs/02-discover-appliance.md) | Register the Hyper-V appliance, agentless discovery, dependencies |
 | [03-discover-collector](docs/03-discover-collector.md) | Offline Catalyst Collector |
 | [03b-discover-import](docs/03b-discover-import.md) | Import RVTools / CMDB data ([samples/import](samples/import)) |

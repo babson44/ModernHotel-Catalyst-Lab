@@ -117,7 +117,7 @@ When every row shows **Succeeded** in *Resource group → Deployments*, **Azure'
 | 3 | **Network** | Creates the virtual switch **`LabNAT`**, gives the host `192.168.10.1`, and turns on **NAT** so guests can reach the internet through the host. Creates DNS zone **`modernhotel.lab`** with a name for every server, forwarding everything else to Azure DNS. Sets up DHCP (only used by the appliance, which gets a reserved `192.168.10.20`). Adds the names to the host's hosts file and enables **WinRM**. | Guests need an IP, names, and internet to install software. WinRM is how the Catalyst appliance later discovers the Hyper-V host. | 2 min | Yes |
 | 4 | **Secrets** | Reads `lab-admin-password` from Key Vault using the host's managed identity. Then creates (once) 2 random passwords in Key Vault: `hotel-sql-app-password` and `loyalty-pg-app-password`. | No password is ever stored in a file. Everything comes from Key Vault when needed. | <1 min | Yes |
 | 5 | **Media** | Downloads several items **in parallel** (see the list below). | Everything needed to build and fill the servers. | 20–45 min | Yes (OS images only) |
-| 6 | **GuestDisks** | **Windows:** builds one "base" disk from the ISO (Windows Server 2016 Datacenter), then makes a full copy for each of the 4 Windows servers. It injects the computer name, `labadmin` and your password into each copy, so they skip the setup wizard on first boot. **Linux:** converts the Ubuntu image to a Hyper-V disk, copies it for the 2 Linux servers, and makes a small "seed" disk for each with its name, static IP and an SSH key (stored in `C:\Lab\keys`). | Fully unattended builds: no clicking through Windows/Ubuntu installers. | 30–45 min | Yes |
+| 6 | **GuestDisks** | **Windows:** builds one "base" disk from the ISO (Windows Server 2016 Datacenter), then makes a full copy for each of the 4 Windows servers. It injects the computer name, `labadmin` and your password into each copy, so they skip the setup wizard on first boot. **Linux:** converts the Ubuntu image to a Hyper-V disk, copies it for the 2 Linux servers, and makes a small "seed" disk for each with its name, static IP and an SSH key (stored on the host in `C:\Lab\ssh`). | Fully unattended builds: no clicking through Windows/Ubuntu installers. | 30–45 min | Yes |
 | 7 | **GuestVMs** | Creates the 6 Hyper-V VMs (Generation 2, **Secure Boot off**), sets CPU and RAM, sets them to **start automatically** whenever the host starts (staggered 20 s apart), and powers them on. | Secure Boot must be off because Catalyst's Hyper-V migration doesn't support it. Auto-start means you never start them by hand. | 2 min | Yes |
 | 8 | **WaitGuests** | Waits for each server to finish first boot. **Windows** (via "PowerShell Direct", straight through Hyper-V, no network needed): sets static IP, gateway and DNS, enables WinRM and file sharing. **Linux** (via SSH): sets the password and enables password SSH (Catalyst discovery logs in with username/password), checks Hyper-V tools. | Gets every server reachable on the lab network, the way a real on-prem server would be. | 15–30 min | No |
 | 9 | **Workloads** | Installs the hotel applications from the GitHub release (see the list of servers below). Order: SQL → PostgreSQL → Files → WCF service → Web → Java, so each app's database exists before the app. | This is the "legacy hotel estate" you'll migrate and modernize. | 30–60 min | No |
@@ -342,9 +342,13 @@ All of these are true:
 2. Hyper-V Manager lists **7 VMs, all Running**: hotel-sql, hotel-pg, hotel-files, hotel-svc, hotel-web, hotel-java,
    azmigrate-appliance.
 3. `C:\Lab\LAB-STATUS.md` shows **7/7 smoke tests PASS**.
-4. On the host, open Edge to **http://hotel-web** and you see the **Grand Azure Hotel** website.
+4. On the host, open **http://hotel-web** in a browser and you see the **Grand Azure Hotel** website. Windows Server 2022 has no Edge; to get a browser, see
+   [01c](01c-apps-and-access.md#d-a-browser-on-the-host) C3.
 5. The desktop has the 5 lab shortcuts.
 6. On `hotel-legacy-phys`, P1 shows **`"Status": "Completed"`** and `Website: OK`.
+
+**Next:** [01c – your apps, URLs and sign-ins](01c-apps-and-access.md) explains what runs on each server, how to open it,
+and gives a one-line health check of every app.
 
 ---
 
@@ -384,7 +388,7 @@ More in [99-troubleshooting.md](99-troubleshooting.md).
 |---|---|
 | Auto-shutdown at 19:00 UTC | Host and physical server power off; nested servers shut down cleanly first. |
 | Next morning | Portal → start `vm-mhcat-hv` (and `hotel-legacy-phys`). All 7 nested VMs start **by themselves** ~1–4 min later. If setup wasn't finished, it **resumes by itself**. |
-| Passwords | Your admin password works everywhere (`labadmin`). Linux also accepts the SSH key in `C:\Lab\keys`. DB passwords are in Key Vault. |
+| Passwords | Your admin password works everywhere (`labadmin`). Linux also accepts the host's SSH key `C:\Lab\ssh\id_ed25519`. DB passwords are in Key Vault; [01c](01c-apps-and-access.md) C1 shows them. |
 | Open a nested server | Hyper-V Manager → double-click it. Or from the host: `mstsc /v:hotel-web`, `ssh labadmin@hotel-java`. |
 | Cost | Main costs are the E16s_v5 host (only while running), the 1 TB Premium disk, and Bastion Standard (hourly while it exists). Delete the RG when done. |
 
