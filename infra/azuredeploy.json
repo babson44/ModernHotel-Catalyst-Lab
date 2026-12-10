@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "11461002025727152096"
+      "templateHash": "7408569849068838213"
     },
     "name": "ModernHotel Catalyst Lab",
     "description": "Nested Hyper-V \"on-prem\" hotel estate for Azure Catalyst + GitHub Copilot modernization labs."
@@ -788,7 +788,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "10730165239442834703"
+              "templateHash": "5770460253208259645"
             }
           },
           "parameters": {
@@ -842,7 +842,27 @@
           "variables": {
             "uniq": "[take(uniqueString(resourceGroup().id, parameters('namePrefix')), 10)]",
             "keyVaultName": "[format('kv-{0}-{1}', parameters('namePrefix'), variables('uniq'))]",
-            "keyVaultSecretsUserRoleId": "4633458b-17de-408a-b874-0445c86b69e6"
+            "keyVaultSecretsUserRoleId": "4633458b-17de-408a-b874-0445c86b69e6",
+            "migrateSolutions": [
+              {
+                "name": "Servers-Assessment-ServerAssessment",
+                "tool": "ServerAssessment",
+                "purpose": "Assessment",
+                "status": "Active"
+              },
+              {
+                "name": "Servers-Discovery-ServerDiscovery",
+                "tool": "ServerDiscovery",
+                "purpose": "Discovery",
+                "status": "Inactive"
+              },
+              {
+                "name": "Servers-Migration-ServerMigration",
+                "tool": "ServerMigration",
+                "purpose": "Migration",
+                "status": "Active"
+              }
+            ]
           },
           "resources": [
             {
@@ -934,6 +954,26 @@
               "properties": {
                 "publicNetworkAccess": "Enabled"
               }
+            },
+            {
+              "copy": {
+                "name": "migrateProjectSolutions",
+                "count": "[length(variables('migrateSolutions'))]",
+                "mode": "serial",
+                "batchSize": 1
+              },
+              "type": "Microsoft.Migrate/migrateProjects/solutions",
+              "apiVersion": "2020-05-01",
+              "name": "[format('{0}/{1}', format('migr-{0}', parameters('namePrefix')), variables('migrateSolutions')[copyIndex()].name)]",
+              "properties": {
+                "tool": "[variables('migrateSolutions')[copyIndex()].tool]",
+                "purpose": "[variables('migrateSolutions')[copyIndex()].purpose]",
+                "goal": "Servers",
+                "status": "[variables('migrateSolutions')[copyIndex()].status]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Migrate/migrateProjects', format('migr-{0}', parameters('namePrefix')))]"
+              ]
             },
             {
               "condition": "[parameters('deployRecoveryVault')]",

@@ -105,6 +105,26 @@ resource migrateProject 'Microsoft.Migrate/migrateProjects@2020-05-01' = {
   }
 }
 
+// A portal-created project registers these three solutions. Without them the portal's
+// Discover > "Generate key" step spins forever (see Azure quickstart migrate-project-create).
+var migrateSolutions = [
+  { name: 'Servers-Assessment-ServerAssessment', tool: 'ServerAssessment', purpose: 'Assessment', status: 'Active' }
+  { name: 'Servers-Discovery-ServerDiscovery', tool: 'ServerDiscovery', purpose: 'Discovery', status: 'Inactive' }
+  { name: 'Servers-Migration-ServerMigration', tool: 'ServerMigration', purpose: 'Migration', status: 'Active' }
+]
+
+@batchSize(1)
+resource migrateProjectSolutions 'Microsoft.Migrate/migrateProjects/solutions@2020-05-01' = [for s in migrateSolutions: {
+  parent: migrateProject
+  name: s.name
+  properties: {
+    tool: s.tool
+    purpose: s.purpose
+    goal: 'Servers'
+    status: s.status
+  }
+}]
+
 resource recoveryVault 'Microsoft.RecoveryServices/vaults@2024-04-01' = if (deployRecoveryVault) {
   name: 'rsv-${namePrefix}'
   location: location

@@ -137,6 +137,41 @@ Test-WSMan 192.168.10.1
 ```
 Credentials: `HV-HOST01\labadmin` (or `.\labadmin`). The account must be local admin on the host (it is).
 
+## Appliance name rejected: "must be between 3-14 characters"
+
+Use a short name such as **`mhcathvapp`** (10 characters). Older docs said `mhcat-hv-appliance`, which is 18 characters and too long.
+
+## Generate key spins forever
+
+**Symptom:** In the portal you go to Discover → *Yes, with Hyper-V*, type a name and click **Generate key**. The spinner never stops, and no new resources appear in the resource group.
+
+**Cause:** The lab's template (before v0.1.6) created the project `migr-<prefix>` without its three server *solutions*: Assessment, Discovery and Migration. A project created in the portal gets these automatically. Without them, key generation has nothing to attach the appliance to. To check, run this command; it shows `[]` on an affected lab:
+
+```bash
+az rest --method get --url "https://management.azure.com/subscriptions/<sub-id>/resourceGroups/<rg>/providers/Microsoft.Migrate/migrateProjects/migr-<prefix>/solutions?api-version=2020-05-01" --query "value[].name"
+```
+
+**Fix (about 1 minute, no redeploy).** Run this in **Azure Cloud Shell → Bash**. It adds the three solutions to your existing project, and nothing else changes:
+
+```bash
+SUB=$(az account show --query id -o tsv)
+RG=<your-resource-group>          # e.g. Catalyst03-rg
+PROJ=migr-mhcat                   # migr-<prefix>
+BASE="https://management.azure.com/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.Migrate/migrateProjects/$PROJ/solutions"
+for s in "Servers-Assessment-ServerAssessment ServerAssessment Assessment Active" \
+         "Servers-Discovery-ServerDiscovery ServerDiscovery Discovery Inactive" \
+         "Servers-Migration-ServerMigration ServerMigration Migration Active"; do
+  set -- $s
+  az rest --method put --url "$BASE/$1?api-version=2020-05-01" \
+    --body "{\"properties\":{\"tool\":\"$2\",\"purpose\":\"$3\",\"goal\":\"Servers\",\"status\":\"$4\"}}" \
+    --query name -o tsv
+done
+```
+
+You should see the three solution names printed. Then **close the portal tab** (the stuck blade doesn't recover), reopen the project, and run Discover → Generate key again with a name of 14 characters or fewer.
+
+Still stuck after the fix? Use **Azure Catalyst → Create project** in the same resource group, and do discovery from that new project instead. Also check the portal's bell icon (Notifications) and the resource group's **Activity log**, which show errors such as a policy blocking Key Vault creation.
+
 ## Guest discovery issues
 
 | Problem | Fix |

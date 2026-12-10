@@ -40,7 +40,8 @@ Appliance spec (Learn): 8 vCPU, 16 GB RAM (lab gives 32 GB), 80 GB disk, WS2022 
 
 1. Portal → **Azure Catalyst** → open project `migr-<prefix>`.
 2. **Discover** (servers, databases and web apps) → *Are your servers virtualized?* **Yes, with Hyper-V** (labels may differ – verify in portal).
-3. Name the appliance `mhcat-hv-appliance` → **Generate key** (creates Entra apps + Key Vault in the project RG, ~2 min). Copy the **project key**.
+3. Name the appliance `mhcathvapp` (the portal allows **3–14 characters**) → **Generate key** (creates the Hyper-V site, Key Vault and Entra app in the project RG; ~2–5 min). Copy the **project key**.
+   - Spinning for more than 10 minutes? Your project is missing its server *solutions* (labs deployed before v0.1.6). Fix: [99 – Generate key spins forever](99-troubleshooting.md#generate-key-spins-forever).
 4. Skip the VHD download – the lab already imported it.
 
 ### B. Finish the appliance OOBE
