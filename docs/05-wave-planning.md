@@ -12,7 +12,7 @@
 | Capability | Status |
 |---|---|
 | Wave plan (recommendations, risks, *Review and commit waves*) | **Preview** – Learn: *Configure a wave plan in Azure Catalyst (preview)* |
-| Executing migrations from a wave (servers) | Verify in portal |
+| Executing a wave (Execute → Waves → Execution plan) | **Preview** – servers, SQL MI (DMS) and file shares run for real; other workloads become manual acknowledgement steps |
 | SQL → SQL MI execution from Catalyst | Verify in portal (fallback: Azure DMS – [07](07-sql-to-sqlmi.md)) |
 
 ## Prerequisites
@@ -56,30 +56,97 @@ flowchart LR
 
 ## Steps
 
-1. Project → **Plan** → **Wave plan** (verify navigation) → **Create**.
-2. Scope: the business case / assessments from [04](04-assess-business-case.md).
-3. Review Catalyst's **recommended waves** – they are based on dependencies, readiness and risk. Compare with the table above.
-4. Adjust: move workloads between waves (e.g. keep hotel-web + hotel-svc together if Catalyst splits them), rename waves `Wave 0 – Files & PG`, `Wave 1 – SQL MI`, `Wave 2 – App modernization`, `Wave 3 – Rehost`.
-5. Resolve or acknowledge **risks** (e.g. *cross-wave dependency hotel-web → hotel-sql*: acceptable because SQL moves first and connection strings are updated in [07](07-sql-to-sqlmi.md)).
-6. **Review and commit waves** → confirm.
-7. Optional: ask the Catalyst agent *"Explain why hotel-svc is in wave 2 and what blocks it."*
+> **Where things are in Catalyst:**
+> - **Plan → Wave plan** is where you *design* the waves.
+> - **Execute → Waves** is where you *run* them.
+>
+> Committing a plan does **not** start any migration.
 
-📸 *Screenshot placeholder: wave plan board with 4 waves and dependency warnings.*
+### A. Generate the wave plan (Plan → Wave plan)
+
+**A1.** In the left menu, select **Plan → Wave plan**.
+
+**A2. Planning based on** → choose the assessment **`asmtgrandazurehotel`** from [04](04-assess-business-case.md).
+
+**A3. Selected path** → **PaaS preferred** to match this lab's modernization story, or **Lift and shift** for a rehost-only demo.
+
+**A4.** Generate the plan. It takes about 3 minutes; select **Refresh** until it appears.
+
+### B. Review Catalyst's recommendation
+
+Catalyst proposes waves from **dependencies, readiness and risk**. Check each part:
+
+| Section | What to check |
+|---|---|
+| **Waves** table | Which workload lands in which wave. Compare with the target table above. |
+| **Reasoning** | Why Catalyst grouped things that way. Great to read aloud in a demo. |
+| **Cross-wave dependencies** | E.g. *hotel-web → hotel-sql:1433* if they're in different waves. That's acceptable here: SQL moves first, and [07](07-sql-to-sqlmi.md) updates the connection strings. |
+| **Risks** | End-of-support OS/DB, readiness warnings (WCF, Java 8) |
+
+Optional: ask the Catalyst agent *"Explain why hotel-svc is in wave 2 and what blocks it."*
+
+### C. Adjust the waves (Configure → CSV round trip)
+
+Waves are edited through a CSV, not drag-and-drop.
+
+**C1.** Select **Configure** → **Export** (CSV).
+
+**C2.** Open the CSV in Excel. There's **one row per workload**. Only edit the **Wave name** column. Don't change status or ID columns.
+
+| Workload | Wave name |
+|---|---|
+| hotel-files, hotel-pg (and PG instance) | `Wave0-FilesPG` |
+| hotel-sql (and `HotelDb`) | `Wave1-SQLMI` |
+| hotel-web, hotel-svc, hotel-java (and their web apps) | `Wave2-Modernize` |
+| anything left / to rehost | `Wave3-Rehost` |
+
+**C3.** Save → back in the portal, **Import** the CSV → wait for **validation** → **Save**.
+
+**C4.** Optional: **Download** the plan to share with the customer.
+
+### D. Commit
+
+**D1.** Select **Review and commit waves** → confirm.
+
+**D2.** In the left menu, open **Execute → Waves**. The four waves are listed there.
+
+### E. Run a wave (Execute → Waves) – optional
+
+You can drive the migrations from the wave or directly from [06](06-lift-and-shift.md) and [06b](06b-agent-based-physical.md). Both use the same replication engine.
+
+**E1.** Open **Wave3-Rehost** → **Overview** → **Add** → **Applications** or **Workloads** to add anything missing.
+
+**E2.** Open the **Execution plan** tab → **Generate**. Catalyst builds ordered steps with **Depends on** links and **approval** steps.
+
+**E3.** Review the steps, then **Start**. What each workload type gets:
+
+| Workload type | What the execution plan does |
+|---|---|
+| Hyper-V VM → Azure VM (agentless) | Real replication + migration steps (needs the provider from [06 §A–B](06-lift-and-shift.md)) |
+| Any server → Azure VM (agent-based) | Real steps through the replication appliance ([06b](06b-agent-based-physical.md)) |
+| File shares → Azure Files | Storage Mover steps ([12](12-files-to-azure-files.md)) |
+| SQL Server DBs → SQL MI | DMS offline migration steps ([07](07-sql-to-sqlmi.md)) |
+| **Web apps, PostgreSQL, anything else** | A **manual acknowledgement** step + **approval**. You do the work outside Catalyst (GitHub Copilot modernization + IaC in [08](08-dotnet-to-appservice-copilot.md)–[11](11-postgres-assessment.md)) and then tick it done. |
+
+> ⚠️ After a wave run completes, the wave is **locked**. **Pause** and **Cancel** stop further steps, but they **don't roll back** what already ran. For a reusable demo, start only a test wave (e.g. hotel-files) and keep the rest planned.
+
+📸 *Screenshot placeholder: Execute → Waves → execution plan with steps and approvals.*
 
 ## Expected result
 
-A committed wave plan; each wave links to its execution (server migration, database migration, or "modernize with GitHub Copilot" for app workloads).
+- A committed wave plan with four waves under **Execute → Waves**.
+- Each wave can generate an execution plan: real migration steps for servers, SQL MI and file shares, and acknowledgement steps for app workloads.
 
 ## Notes
 
-- Committed waves drive the order you follow in docs 06–12. In a live demo you can run them in any order – the lab is designed so each scenario is independent.
-- Catalyst **executes** server, SQL MI and file-share moves; web/AKS/ACA/PostgreSQL moves are **assessed and planned** in Catalyst and executed with GitHub Copilot modernization + IaC.
-
+- Committed waves set the order you follow in docs 06–12. In a live demo, you can run them in any order; each scenario in the lab is independent.
+- Catalyst **executes** server, SQL MI and file-share moves. Web, AKS, ACA and PostgreSQL moves are **assessed and planned** in Catalyst, then **executed** with GitHub Copilot modernization + IaC.
 ## Cleanup
 
 No cost.
 
 ## Learn
 
-- *Configure a wave plan in Azure Catalyst (preview)* – [search Learn](https://learn.microsoft.com/search/?terms=Configure%20a%20wave%20plan%20in%20Azure%20Catalyst)
+- [Wave migrations overview](https://learn.microsoft.com/azure/migrate/wave-migrations-overview?view=migrate)
+- [Configure a wave plan (preview)](https://learn.microsoft.com/azure/migrate/configure-customize-wave?view=migrate)
 - [Dependency analysis](https://learn.microsoft.com/azure/migrate/concepts-dependency-visualization)

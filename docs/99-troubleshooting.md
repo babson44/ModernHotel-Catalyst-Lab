@@ -181,6 +181,21 @@ Still stuck after the fix? Use **Azure Catalyst → Create project** in the same
 | SQL not discovered | Windows auth needs `labadmin` to be sysadmin; otherwise add a SQL-auth discovery login (`sa` is disabled) |
 | No dependencies | Generate traffic; data appears gradually (hours) |
 
+## PostgreSQL not discovered by the appliance
+
+**Symptoms:**
+- **Discover → Databases** shows no PostgreSQL entry.
+- The `pgauth` credential shows *password authentication failed* or *role "catalyst_discovery" does not exist*.
+- The assessment in [04](04-assess-business-case.md) / [11](11-postgres-assessment.md) has no PostgreSQL workload.
+
+**Why:** Catalyst discovers PostgreSQL **only** with a PostgreSQL credential on the appliance. Linux SSH credentials aren't enough. The account needs `CONNECT`, `pg_read_all_settings`, `pg_read_all_stats`/`pg_monitor` and `USAGE` on schemas.
+
+**Fix:**
+1. Labs deployed with **v0.1.6+** already have the read-only role `catalyst_discovery`, with the lab password. Older labs: run the one-time SQL in [02 §E](02-discover-appliance.md#one-time-fix-for-labs-deployed-before-v016-creates-catalyst_discovery).
+2. On the appliance (`https://mhcathvapp:44368`) → Step 3 → **Add credentials** → type **PostgreSQL**, friendly name `pgauth`, user `catalyst_discovery`, lab password.
+3. Check reachability from the appliance (PowerShell on `mhcathvapp`): `Test-NetConnection 192.168.10.15 -Port 5432` should return `TcpTestSucceeded : True`. The lab already allows `192.168.10.0/24` in `pg_hba.conf` and listens on all addresses.
+4. Wait for the next discovery cycle (PostgreSQL configuration is refreshed about every 24 h; the first result usually appears within a few hours).
+
 ## Replication provider registration errors
 
 - Key file expired (valid ~5 days) → download a new one from the portal.

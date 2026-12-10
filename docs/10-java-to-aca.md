@@ -31,7 +31,7 @@
 
 ### A. Catalyst assessment
 
-Project → **Web apps** → `loyalty` (Tomcat on hotel-java) → assess with target **Azure Container Apps** (preview) and compare with App Service / AKS. Note findings: Java 8 EOL runtime, external config file, DB credentials in a file.
+**Plan → Assessments** → `asmtgrandazurehotel` → `loyalty` (Tomcat on hotel-java; also under **Discover → Web apps**) → check target **Azure Container Apps** (preview) and compare with App Service / AKS. Note findings: Java 8 EOL runtime, external config file, DB credentials in a file.
 
 ### B. Upgrade with Copilot
 

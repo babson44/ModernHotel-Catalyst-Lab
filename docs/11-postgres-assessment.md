@@ -27,10 +27,30 @@
 
 ### A. Assess (preview)
 
-1. Ensure the appliance discovered PostgreSQL on hotel-pg ([02 §E](02-discover-appliance.md#e-add-guest-credentials-software-inventory-sql-web-apps-dependencies)) – needs Linux credentials and, if requested, PostgreSQL credentials.
-2. Project → **Assess → PostgreSQL** (verify label) → select hotel-pg instance → target **Azure Database for PostgreSQL flexible server**.
-3. Review: recommended compute tier/SKU, storage, version compatibility (14 → 14/16), extensions, monthly cost.
+**A1. Check that PostgreSQL was discovered.** In the left menu, select **Discover → Databases**. You should see the PostgreSQL 14 instance on hotel-pg.
+- Not there? Discovery needs the **`pgauth`** credential (user `catalyst_discovery`) on the appliance. Linux SSH credentials alone aren't enough. See [02 §E](02-discover-appliance.md#e-add-guest-credentials-software-inventory-sql-web-apps-dependencies) and [99](99-troubleshooting.md#postgresql-not-discovered-by-the-appliance).
 
+**A2. Already assessed it in [04](04-assess-business-case.md)?** The PostgreSQL workload is inside `asmtgrandazurehotel`. Open **Plan → Assessments** → `asmtgrandazurehotel` → the PostgreSQL entry, and go to **A5**.
+
+**A3. To assess PostgreSQL on its own:** **Plan → Assessments** → **Create assessment** → name `asmtloyaltypg` → **Add workloads** → expand hotel-pg → tick the **PostgreSQL** instance → **Add** → **Next**.
+
+**A4. General tab:**
+- target location = lab region
+- environment Production
+- sizing **As on-premises**: PostgreSQL sizing is configuration-based in the preview
+
+On the **Advanced** tab, select **Edit defaults** → **PostgreSQL**:
+- Service tier: **General Purpose**, or **Burstable** for dev/test
+- Storage: Premium SSD
+
+Then **Review + create** → **Create**.
+
+**A5. Review:**
+- readiness
+- recommended compute tier/SKU and storage
+- version compatibility (14 → 14/16)
+- unsupported extensions, if any
+- monthly cost
 📸 *Screenshot placeholder: PostgreSQL assessment with recommended SKU (e.g. Burstable B1ms / General Purpose D2ds) and readiness Ready.*
 
 ### B. Deploy the target
@@ -77,6 +97,6 @@ Then connect the loyalty app with managed identity ([10 §C](10-java-to-aca.md#c
 
 ## Learn
 
-- *Tutorial: Assess PostgreSQL workloads for migration using Azure Catalyst (preview)* – [search Learn](https://learn.microsoft.com/search/?terms=Assess%20PostgreSQL%20workloads%20Azure%20Catalyst)
+- [Assess PostgreSQL workloads (preview)](https://learn.microsoft.com/azure/migrate/tutorial-assess-postgresql?view=migrate) · [PostgreSQL least-privilege account](https://learn.microsoft.com/azure/migrate/postgresql-least-privilege-configuration?view=migrate)
 - [Migration service in Azure Database for PostgreSQL](https://learn.microsoft.com/azure/postgresql/migrate/migration-service/overview-migration-service-postgresql)
 - [Microsoft Entra authentication for PostgreSQL flexible server](https://learn.microsoft.com/azure/postgresql/flexible-server/concepts-azure-ad-authentication)

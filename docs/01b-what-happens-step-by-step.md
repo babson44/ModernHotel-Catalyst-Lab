@@ -86,7 +86,7 @@ Azure builds things in "waves". Each wave starts when the things it needs are re
 | # | Resource | Name | Why it exists |
 |---|---|---|---|
 | 15 | Role assignment | Key Vault Secrets Officer → host identity | Allows the host to **read** your password and **write** the generated DB passwords. |
-| 16 | Setup extension on the host | `LabBootstrap` | Downloads the 16 lab scripts (pinned to the release tag, e.g. `v0.1.5`) to `C:\Lab\scripts`, saves settings to `C:\Lab\config.json`, creates a Windows scheduled task called **`ModernHotelLabBootstrap`** and starts it. It finishes in seconds. |
+| 16 | Setup extension on the host | `LabBootstrap` | Downloads the 16 lab scripts (pinned to the release tag, e.g. `v0.1.6`) to `C:\Lab\scripts`, saves settings to `C:\Lab\config.json`, creates a Windows scheduled task called **`ModernHotelLabBootstrap`** and starts it. It finishes in seconds. |
 
 When every row shows **Succeeded** in *Resource group → Deployments*, **Azure's part is done.**
 

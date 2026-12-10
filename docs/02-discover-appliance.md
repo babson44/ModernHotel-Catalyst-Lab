@@ -47,9 +47,10 @@ The **project key** is a long one-time code. You paste it into the appliance in 
 
 **A2. Start the Discover wizard**
 
-1. In the project, open **Servers, databases and web apps**.
-2. Under **Discovery and assessment**, select **Discover**.
-3. For *Are your servers virtualized?*, choose **Yes, with Hyper-V**.
+1. In the project, find the **discover** entry point, which depends on the portal version:
+   - Catalyst portal: project **Overview** → the *Discover* card → **Discover** (or **Manage → Appliances** → add appliance).
+   - Classic view: **Servers, databases and web apps** → **Discovery and assessment** → **Discover**.
+2. For *Are your servers virtualized?*, choose **Yes, with Hyper-V**.
 
 > Labels sometimes move between portal releases. You're looking for the page whose first box is **1: Generate project key**.
 
@@ -132,17 +133,59 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 | `winguests` | Windows (Non-domain) | `labadmin` | **the lab password**, the same one you use for Bastion and the host | ✅ **Yes**. It covers hotel-web, hotel-svc, hotel-sql and hotel-files. It also covers **SQL Server** discovery: `labadmin` is a local admin, and local admins are SQL `sysadmin` on hotel-sql. |
 | `linuxguests` | Linux (Non-domain) | `labadmin` | **the lab password** (same) | ✅ **Yes**. It covers hotel-java and hotel-pg (`labadmin` has sudo NOPASSWD). |
 | `sqlauth` | SQL Server authentication | – | – | ⏭️ **Skip**. Not needed, because `winguests` already gives Windows auth to SQL. (`sa` is disabled, and `hotel_app` lacks server-level rights.) |
-| `pgauth` | PostgreSQL (preview) | – | – | ⏭️ **Skip for now**. The lab has no PostgreSQL discovery role. The server itself is still found through `linuxguests`. |
+| `pgauth` | PostgreSQL (preview) | `catalyst_discovery` | **the lab password** (same) | ✅ **Yes**. Without it, PostgreSQL never shows up under **Databases** and the PostgreSQL assessment in [04](04-assess-business-case.md) / [11](11-postgres-assessment.md) has nothing to assess. Labs deployed with **v0.1.6 or later** create this read-only role automatically. **Older labs:** run the one-time fix below first. |
 
 > The lab password is the one you typed in the **Deploy to Azure** form. Forgot it? It's stored in the lab Key Vault `kv-<prefix>-…` as secret **`lab-admin-password`**. Every `labadmin` account uses it: the host, the 6 guest VMs and `hotel-legacy-phys`.
 
 3. **Start discovery**.
 
+> **Already started discovery without `pgauth`?** No problem. Go back to the appliance page (`https://mhcathvapp:44368`), select **Add credentials** in Step 3, add `pgauth` as above, and save. The appliance uses new credentials on its next cycle; you don't need to restart discovery.
+
+#### One-time fix for labs deployed before v0.1.6 (creates `catalyst_discovery`)
+
+Your lab is older than v0.1.6 if `pgauth` validation fails with *password authentication failed* or *role "catalyst_discovery" does not exist*.
+
+Run this on **HV-HOST01** (Bastion → PowerShell). It connects to hotel-pg over SSH and creates a **read-only** PostgreSQL login that can only read settings and statistics. It can't read or change hotel data.
+
+```powershell
+ssh labadmin@192.168.10.15
+```
+
+Type the lab password if asked, then paste:
+
+```bash
+sudo -u postgres psql
+```
+
+Inside `psql` (the prompt changes to `postgres=#`), paste this. **Replace `<lab password>`** with your lab password and keep the single quotes:
+
+```sql
+CREATE ROLE catalyst_discovery LOGIN PASSWORD '<lab password>';
+GRANT pg_read_all_settings, pg_read_all_stats, pg_monitor TO catalyst_discovery;
+GRANT CONNECT ON DATABASE postgres, loyalty TO catalyst_discovery;
+\c loyalty
+GRANT USAGE ON SCHEMA public TO catalyst_discovery;
+\q
+```
+
+Type `exit` to leave hotel-pg. Then add `pgauth` on the appliance as described above.
+
+> If your password contains a single quote `'`, type it twice inside the quotes (e.g. `Pa''ss`).
+
 ### F. Verify in the portal
 
-1. After ~15 min: project → **Servers, databases and web apps** → *Discovered servers* = **6** (hotel-web, hotel-svc, hotel-sql, hotel-java, hotel-pg, hotel-files; the appliance itself may also appear).
-2. Within a few hours: **Software inventory**, **SQL Server instances** (`hotel-sql\MSSQLSERVER`, 2016 SP2 Express, DB `HotelDb`), **Web apps** (IIS: hotel-web, hotel-svc; Tomcat: `loyalty`), PostgreSQL 14 (preview).
-3. **Dependency analysis (agentless)**: open hotel-web → **Dependencies** → view the map. Expected edges: hotel-web → hotel-sql:1433, hotel-web → hotel-svc:80, hotel-svc → hotel-sql:1433, hotel-java → hotel-pg:5432.
+Catalyst's left menu is grouped **Discover / Decide / Plan / Execute / Manage**. Everything for this step is under **Discover**:
+
+1. After ~15 min: **Discover → Infrastructure** (or **All inventory**) shows **6 servers**: hotel-web, hotel-svc, hotel-sql, hotel-java, hotel-pg, hotel-files. The appliance itself may also appear.
+2. Within a few hours:
+   - **Discover → Databases**: `hotel-sql\MSSQLSERVER` (2016 SP2 Express, DB `HotelDb`) and PostgreSQL 14 (preview; needs `pgauth`).
+   - **Discover → Web apps**: IIS hotel-web and hotel-svc; Tomcat `loyalty`.
+   - Open a server for its **software inventory**.
+3. **Discover → Dependency analysis** (agentless): pick hotel-web and view the map. Expected edges:
+   - hotel-web → hotel-sql:1433
+   - hotel-web → hotel-svc:80
+   - hotel-svc → hotel-sql:1433
+   - hotel-java → hotel-pg:5432
 
 📸 *Screenshot placeholder: dependency map showing hotel-web connected to hotel-sql (1433) and hotel-svc (80).*
 

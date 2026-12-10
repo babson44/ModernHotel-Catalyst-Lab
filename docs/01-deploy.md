@@ -45,7 +45,7 @@ Optional: `azd env set userPrincipalId $(az ad signed-in-user show --query id -o
 | `physicalServerVmSize` | `Standard_B2ms` | |
 | `deployRecoveryVault` | `true` | `rsv-<prefix>` |
 | `peerLandingZone` | `true` | Peers `vnet-onprem-<prefix>` ↔ `vnet-lz-<prefix>` |
-| `appReleaseTag` | `v0.1.5` | GitHub release the guests download legacy apps from |
+| `appReleaseTag` | `v0.1.6` | GitHub release the guests download legacy apps from |
 | `_artifactsLocation` / `_artifactsLocationSasToken` | repo raw URL / empty | Only change when testing a fork |
 | `userPrincipalId` | empty | Optional KV Secrets User grant |
 

@@ -59,7 +59,7 @@ From [04 §C](04-assess-business-case.md#c-azure-sql-assessment) open the Azure 
 
 ### D. Migrate (offline)
 
-1. **Preferred:** Catalyst project → SQL Server instance `hotel-sql\MSSQLSERVER` (or Wave 1 from [05](05-wave-planning.md)) → **Migrate** → *Azure SQL Managed Instance* (verify labels).
+1. **Preferred:** **Execute → Waves** → `Wave1-SQLMI` from [05](05-wave-planning.md) → **Execution plan** → generate → start. Catalyst runs the SQL Server → SQL MI move as a **DMS offline** migration step (see [05 §E](05-wave-planning.md#e-run-a-wave-execute--waves--optional)).
 2. **Fallback:** Portal → **Azure Database Migration Service** → Create (Azure SQL migration) → **New migration** → source SQL Server, target Azure SQL Managed Instance, mode **Offline**, backup location **Azure Blob Storage** (`hoteldb-backups`), last backup file `HotelDb.bak`.
 3. Target database name `HotelDb` → start. Status **Succeeded** in a few minutes.
 

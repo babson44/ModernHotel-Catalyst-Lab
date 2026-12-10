@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs PostgreSQL 14 on hotel-pg and creates the loyalty database. Runs as root, env vars prepended:
 #   LOYALTY_DB_PASSWORD_B64, LAB_SUBNET (e.g. 192.168.10.0/24), LOYALTY_SQL (path to loyalty-db-postgres.sql)
+#   LAB_ADMIN_PASSWORD_B64 (optional) - creates the catalyst_discovery role for the Azure Catalyst appliance
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -52,6 +53,27 @@ else
   echo "[pg] WARNING: ${LOYALTY_SQL} not found - database is empty"
 fi
 unset LOYALTY_DB_PASSWORD
+
+# Least-privilege login for the Azure Catalyst appliance (PostgreSQL discovery + assessment, preview).
+# Uses the lab admin password so the appliance credential is the same password as everything else.
+if [[ -n "${LAB_ADMIN_PASSWORD_B64:-}" ]]; then
+  echo "[pg] role catalyst_discovery (Azure Catalyst appliance)"
+  DISC_PW="$(printf '%s' "${LAB_ADMIN_PASSWORD_B64}" | base64 -d)"
+  unset LAB_ADMIN_PASSWORD_B64
+  # psql single-quoted \set values: backslash and single quote must be escaped.
+  bs='\'; q="'"
+  DISC_PW="${DISC_PW//"$bs"/"$bs$bs"}"
+  DISC_PW="${DISC_PW//"$q"/"$q$q"}"
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -q <<SQL
+\set pw '${DISC_PW}'
+SELECT format('CREATE ROLE catalyst_discovery LOGIN PASSWORD %L', :'pw') WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'catalyst_discovery')\gexec
+SELECT format('ALTER ROLE catalyst_discovery LOGIN PASSWORD %L', :'pw')\gexec
+GRANT pg_read_all_settings, pg_read_all_stats, pg_monitor TO catalyst_discovery;
+GRANT CONNECT ON DATABASE postgres, loyalty TO catalyst_discovery;
+SQL
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -q -d loyalty -c "GRANT USAGE ON SCHEMA public TO catalyst_discovery;"
+  unset DISC_PW
+fi
 
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
   ufw allow from "${LAB_SUBNET}" to any port 5432 proto tcp

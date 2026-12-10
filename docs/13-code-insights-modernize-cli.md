@@ -20,7 +20,7 @@
 Code insights enrich a discovered web app (e.g. hotel-web) with a code scan report produced by GitHub Copilot modernization.
 
 1. Fork this repo (or use your own) – the code lives in `app/legacy-dotnet` and `app/legacy-java`.
-2. Catalyst project → **Web apps** → hotel-web → **Code insights** → **Add** (verify labels).
+2. Catalyst project → **Discover → Web apps** → hotel-web → **Code insights** → **Add** (verify labels).
 3. Create a connection:
 
 | Field | Value |

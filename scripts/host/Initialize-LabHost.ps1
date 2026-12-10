@@ -548,7 +548,7 @@ function Invoke-PhaseWorkloads {
                     $sql = Get-RequiredFile -Asset 'loyalty-db-postgres.sql'
                     Copy-LabScp -HostName $g.IP -User $Config.AdminUsername -Path $sql -RemotePath '/tmp/loyalty-db-postgres.sql'
                     $pw = Get-LabSecret -VaultName $vault -Name 'loyalty-pg-app-password'
-                    $script = "export LOYALTY_DB_PASSWORD_B64='$(ConvertTo-LabBase64 $pw)'`nexport LAB_SUBNET='$($Manifest.Network.Prefix)/$($Manifest.Network.PrefixLength)'`nexport LOYALTY_SQL='/tmp/loyalty-db-postgres.sql'`n" +
+                    $script = "export LOYALTY_DB_PASSWORD_B64='$(ConvertTo-LabBase64 $pw)'`nexport LAB_ADMIN_PASSWORD_B64='$(ConvertTo-LabBase64 (Get-AdminPassword))'`nexport LAB_SUBNET='$($Manifest.Network.Prefix)/$($Manifest.Network.PrefixLength)'`nexport LOYALTY_SQL='/tmp/loyalty-db-postgres.sql'`n" +
                         (Get-Content (Join-Path $LabRoot 'scripts\install-hotel-pg.sh') -Raw)
                     Invoke-LabSsh -HostName $g.IP -User $Config.AdminUsername -Script $script | Out-Null
                 }

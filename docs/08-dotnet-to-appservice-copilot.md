@@ -27,7 +27,7 @@
 
 ### A. Read the Catalyst assessment
 
-Project → **Web apps** → hotel-web → assessment details: target **Azure App Service**, readiness, issues (e.g. Windows-only dependencies, config in `Web.config`). Keep this tab open as the "why".
+**Plan → Assessments** → `asmtgrandazurehotel` → hotel-web (or **Discover → Web apps** → hotel-web) → assessment details: target **Azure App Service**, readiness, issues (e.g. Windows-only dependencies, config in `Web.config`). Keep this tab open as the "why".
 
 ### B. Assess the code with Copilot
 

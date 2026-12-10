@@ -37,7 +37,7 @@ Limits: ZIP up to **500 MB**; context file `.md/.txt/.pdf/.docx`.
 
 1. Portal → Azure Catalyst → project → **Discover** → **Import** (verify label) → choose **Azure Catalyst CSV**.
 2. Upload `samples/import/AzureCatalyst-import-template.csv`.
-3. Wait for import status **Completed**; check *Discovered servers*.
+3. Wait for import status **Completed**; check **Discover → All inventory**.
 
 ### B. RVTools
 
