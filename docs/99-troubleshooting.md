@@ -67,6 +67,18 @@ Enable-VMIntegrationService -VMName hotel-java -Name 'Key-Value Pair Exchange'
 - Or pre-stage the file manually in `F:\Lab\media` (or `C:\Lab\tools`) with the **same file name**; the phase skips existing files.
 - The appliance VHD zip (https://go.microsoft.com/fwlink/?linkid=2191848) is ~7.5 GB – allow 20–40 min.
 
+## hotel-sql workload: "SQL Express bootstrapper did not produce SQLEXPR_x64_ENU.exe (exit -532462766)"
+
+Labs built from **v0.1.1 or earlier** used the SQL Server Express bootstrapper (SSEI). It crashes with an unhandled .NET exception (`0xE0434352`) when run as SYSTEM from the scheduled task. From v0.1.2, the host downloads the SQL Server 2016 SP2 Express package directly; SQL 2019 Express is the fallback.
+
+To fix a running lab, paste this **single line** into an elevated PowerShell on the host. It stages the package, then reinstalls only hotel-sql and re-runs the smoke tests:
+
+```powershell
+$d=(Get-Volume -FileSystemLabel LabData).DriveLetter; $p="${d}:\Lab\media\sql"; mkdir $p -Force | Out-Null; curl.exe -L --fail -o "$p\SQLEXPR_x64_ENU.exe" https://download.microsoft.com/download/4/1/A/41AD6EDE-9794-44E3-B3D5-A1AF62CD7A6F/sql16_sp2_dlc/en-us/SQLEXPR_x64_ENU.exe; powershell -ExecutionPolicy Bypass -File C:\Lab\scripts\Initialize-LabHost.ps1 -Mode Run -ResetPhase Workloads
+```
+
+On v0.1.1, `-ResetPhase Workloads` reinstalls every guest. Guests already installed are safe to redo but take longer. On v0.1.2 or later, add `-Guest hotel-sql` to redo only that server.
+
 ## Appliance can't reach the Hyper-V host
 
 Always use the **IP `192.168.10.1`** as the discovery source.

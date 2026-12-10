@@ -80,7 +80,7 @@ Appliance spec (Learn): 8 vCPU, 16 GB RAM (lab gives 32 GB), 80 GB disk, WS2022 
 ### F. Verify in the portal
 
 1. After ~15 min: project → **Servers, databases and web apps** → *Discovered servers* = **6** (hotel-web, hotel-svc, hotel-sql, hotel-java, hotel-pg, hotel-files; the appliance itself may also appear).
-2. Within a few hours: **Software inventory**, **SQL Server instances** (`hotel-sql\MSSQLSERVER`, 2016 SP3 Express, DB `HotelDb`), **Web apps** (IIS: hotel-web, hotel-svc; Tomcat: `loyalty`), PostgreSQL 14 (preview).
+2. Within a few hours: **Software inventory**, **SQL Server instances** (`hotel-sql\MSSQLSERVER`, 2016 SP2 Express, DB `HotelDb`), **Web apps** (IIS: hotel-web, hotel-svc; Tomcat: `loyalty`), PostgreSQL 14 (preview).
 3. **Dependency analysis (agentless)**: open hotel-web → **Dependencies** → view the map. Expected edges: hotel-web → hotel-sql:1433, hotel-web → hotel-svc:80, hotel-svc → hotel-sql:1433, hotel-java → hotel-pg:5432.
 
 📸 *Screenshot placeholder: dependency map showing hotel-web connected to hotel-sql (1433) and hotel-svc (80).*

@@ -21,6 +21,7 @@
 
   Resume after fixing a problem:   Start-ScheduledTask -TaskName ModernHotelLabBootstrap
   Re-run a single phase:           .\Initialize-LabHost.ps1 -Mode Run -ResetPhase Workloads
+  Re-install one guest's workload: .\Initialize-LabHost.ps1 -Mode Run -ResetPhase Workloads -Guest hotel-sql
 
 .NOTES
   No secret is written to disk in clear text: the admin password and generated DB passwords live in Key Vault and are
@@ -35,7 +36,9 @@ param(
     [string]$AppReleaseRepo,
     [string]$AppReleaseTag,
     [ValidateSet('', 'Disk', 'HyperV', 'Network', 'Secrets', 'Media', 'GuestDisks', 'GuestVMs', 'WaitGuests', 'Workloads', 'SmokeTest', 'Appliance', 'Tools', 'Finalize')]
-    [string]$ResetPhase = ''
+    [string]$ResetPhase = '',
+    # With -ResetPhase Workloads: only reinstall these guests (e.g. hotel-sql). Default: all guests.
+    [string[]]$Guest = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -312,7 +315,7 @@ function Get-ReleaseItem {
 
 function Invoke-PhaseMedia {
     $critical = @((Get-MediaItem 'WindowsServer2016'), (Get-MediaItem 'Ubuntu2204'), (Get-MediaItem 'QemuImg'))
-    $optional = @((Get-MediaItem 'SqlExpressSsei'), (Get-MediaItem 'DotNet48'))
+    $optional = @((Get-MediaItem 'SqlExpress'), (Get-MediaItem 'DotNet48'))
     if ($Manifest.Appliance.Enabled) { $optional += Get-MediaItem 'Appliance' }
     foreach ($a in $Manifest.ReleaseAssets) { $optional += Get-ReleaseItem $a }
 
@@ -329,10 +332,12 @@ function Invoke-PhaseMedia {
 }
 
 function Get-SqlInstaller {
-    <# Uses the SQL Server Express bootstrapper (SSEI) to download the full Express package once, on the host. #>
+    <# Downloads the SQL Express package directly; falls back to the SSEI bootstrapper (which crashes as SYSTEM). #>
     $dir = Get-MediaPath 'sql'
     $existing = Get-ChildItem -Path $dir -Filter 'SQLEXPR*_x64_ENU.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($existing) { return $existing.FullName }
+    try { return (Get-RequiredFile -MediaKey 'SqlExpress') }
+    catch { Write-LabLog "Direct SQL Express download failed ($($_.Exception.Message)); trying the bootstrapper." -Level WARN }
     $item = Get-MediaItem 'SqlExpressSsei'
     Invoke-LabDownload -Urls $item.Urls -Destination $item.Destination -MinBytes $item.MinBytes | Out-Null
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -730,7 +735,9 @@ try {
     if ($ResetPhase) {
         $idx = [array]::IndexOf(@($PhaseOrder | ForEach-Object { $_.Name }), $ResetPhase)
         foreach ($ph in ($PhaseOrder | Select-Object -Skip $idx)) { $State.Phases.Remove($ph.Name) }
-        if ($ResetPhase -eq 'Workloads') { foreach ($k in @($State.Guests.Keys)) { $State.Guests[$k].Remove('Workload') } }
+        if ($ResetPhase -eq 'Workloads') {
+            foreach ($k in @($State.Guests.Keys)) { if (-not $Guest -or $k -in $Guest) { $State.Guests[$k].Remove('Workload') } }
+        }
         if ($ResetPhase -eq 'WaitGuests') { foreach ($k in @($State.Guests.Keys)) { $State.Guests[$k].Remove('Ready') } }
     }
     $State['Status'] = 'Running'

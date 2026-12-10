@@ -64,9 +64,19 @@
             Urls     = @('https://cloudbase.it/downloads/qemu-img-win-x64-2_3_0.zip')
             MinBytes = 1000000
         }
+        SqlExpress = @{
+            # Direct SQL Express "Core" package (no bootstrapper). 2016 SP2 (13.2.5026, 459 MB) for the end-of-support
+            # story; SQL 2019 Express (261 MB) as fallback. Both verified 2026-12-10.
+            File = 'sql\SQLEXPR_x64_ENU.exe'
+            Urls = @(
+                'https://download.microsoft.com/download/4/1/A/41AD6EDE-9794-44E3-B3D5-A1AF62CD7A6F/sql16_sp2_dlc/en-us/SQLEXPR_x64_ENU.exe'
+                'https://download.microsoft.com/download/7/c/1/7c14e92e-bdcb-4f89-b7cf-93543e7112d1/SQLEXPR_x64_ENU.exe'
+            )
+            MinBytes = 200000000
+        }
         SqlExpressSsei = @{
             File = 'SQLServer-SSEI-Expr.exe'
-            # UNVERIFIED: SQL Server 2016 Express SSEI (end-of-support story). Fallbacks: SQL 2019 / 2022 Express.
+            # Last resort only: the SSEI bootstrapper crashes (0xE0434352) when run as SYSTEM from the scheduled task.
             Urls = @(
                 'https://download.microsoft.com/download/3/7/6/3767D272-76A1-4F31-8849-260BD37924E4/SQLServer2016-SSEI-Expr.exe'
                 'https://go.microsoft.com/fwlink/?linkid=866658'

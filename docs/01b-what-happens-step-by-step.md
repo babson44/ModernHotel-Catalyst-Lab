@@ -86,7 +86,7 @@ Azure builds things in "waves". Each wave starts when the things it needs are re
 | # | Resource | Name | Why it exists |
 |---|---|---|---|
 | 15 | Role assignment | Key Vault Secrets Officer → host identity | Allows the host to **read** your password and **write** the generated DB passwords. |
-| 16 | Setup extension on the host | `LabBootstrap` | Downloads the 16 lab scripts (pinned to the release tag, e.g. `v0.1.1`) to `C:\Lab\scripts`, saves settings to `C:\Lab\config.json`, creates a Windows scheduled task called **`ModernHotelLabBootstrap`** and starts it. It finishes in seconds. |
+| 16 | Setup extension on the host | `LabBootstrap` | Downloads the 16 lab scripts (pinned to the release tag, e.g. `v0.1.2`) to `C:\Lab\scripts`, saves settings to `C:\Lab\config.json`, creates a Windows scheduled task called **`ModernHotelLabBootstrap`** and starts it. It finishes in seconds. |
 
 When every row shows **Succeeded** in *Resource group → Deployments*, **Azure's part is done.**
 
@@ -133,7 +133,7 @@ When every row shows **Succeeded** in *Resource group → Deployments*, **Azure'
 | Windows Server 2016 evaluation ISO (falls back to 2019/2022 if the link is retired) | ~5–6 GB | The 4 Windows servers |
 | Ubuntu 22.04 cloud image | ~0.6 GB | The 2 Linux servers |
 | qemu-img tool | small | Converts the Ubuntu image to Hyper-V format |
-| SQL Server 2016 Express (falls back to 2019/2022) | ~0.3 GB | hotel-sql |
+| SQL Server 2016 SP2 Express package (falls back to 2019) | ~0.45 GB | hotel-sql |
 | .NET Framework 4.8 | ~0.1 GB | hotel-web, hotel-svc |
 | Azure Catalyst Hyper-V appliance | ~7.5 GB | azmigrate-appliance |
 | 5 release files from GitHub (`hotel-web-legacy.zip`, `hotel-svc-legacy.zip`, `hotel-db-sqlserver.sql`, `loyalty.war`, `loyalty-db-postgres.sql`) | small | The apps and databases |
@@ -285,6 +285,8 @@ All of these are true:
    ```powershell
    powershell -ExecutionPolicy Bypass -File C:\Lab\scripts\Initialize-LabHost.ps1 -Mode Run -ResetPhase Workloads
    ```
+
+   To redo the apps on **one** server only, add `-Guest hotel-sql` (or `hotel-java`, etc.) to the end of that line.
 
 More in [99-troubleshooting.md](99-troubleshooting.md).
 

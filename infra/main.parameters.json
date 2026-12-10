@@ -27,10 +27,10 @@
       "value": "${LAB_AUTO_SHUTDOWN_TZ=UTC}"
     },
     "appReleaseTag": {
-      "value": "${LAB_RELEASE_TAG=v0.1.1}"
+      "value": "${LAB_RELEASE_TAG=v0.1.2}"
     },
     "_artifactsLocation": {
-      "value": "${LAB_ARTIFACTS_LOCATION=https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.1/}"
+      "value": "${LAB_ARTIFACTS_LOCATION=https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.2/}"
     },
     "userPrincipalId": {
       "value": "${AZURE_PRINCIPAL_ID}"

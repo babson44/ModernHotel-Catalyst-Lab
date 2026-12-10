@@ -19,7 +19,7 @@
 
 | Item | Value |
 |---|---|
-| Source | `hotel-sql` 192.168.10.13, SQL Server **2016 SP3 Express**, instance `MSSQLSERVER`, DB `HotelDb` |
+| Source | `hotel-sql` 192.168.10.13, SQL Server **2016 SP2 Express**, instance `MSSQLSERVER`, DB `HotelDb` |
 | App login | `hotel_app` – password in Key Vault `hotel-sql-app-password` |
 | Consumers | hotel-web (.11) and hotel-svc (.12) via `hotel-sql.modernhotel.lab` |
 | Target subnet | `vnet-lz-<prefix>` / `snet-sqlmi` 10.20.16.0/24 (delegated, NSG + route table ready) |
