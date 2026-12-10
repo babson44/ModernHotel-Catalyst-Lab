@@ -38,11 +38,67 @@ Appliance spec (Learn): 8 vCPU, 16 GB RAM (lab gives 32 GB), 80 GB disk, WS2022 
 
 ### A. Generate the project key (Azure portal)
 
-1. Portal → **Azure Catalyst** → open project `migr-<prefix>`.
-2. **Discover** (servers, databases and web apps) → *Are your servers virtualized?* **Yes, with Hyper-V** (labels may differ – verify in portal).
-3. Name the appliance `mhcathvapp` (the portal allows **3–14 characters**) → **Generate key** (creates the Hyper-V site, Key Vault and Entra app in the project RG; ~2–5 min). Copy the **project key**.
-   - Spinning for more than 10 minutes? Your project is missing its server *solutions* (labs deployed before v0.1.6). Fix: [99 – Generate key spins forever](99-troubleshooting.md#generate-key-spins-forever).
-4. Skip the VHD download – the lab already imported it.
+The **project key** is a long one-time code. You paste it into the appliance in step C, and it tells the appliance which Catalyst project to report to. You do all of step A from the Azure portal on your laptop. Nothing here happens on the VMs yet.
+
+**A1. Open the project**
+
+1. Go to [portal.azure.com](https://portal.azure.com). In the top search bar, type **Azure Catalyst** and open it.
+2. In the left menu, select **All projects** (or **Projects**). Then select **`migr-<prefix>`** (for example `migr-mhcat`) in your lab resource group.
+
+**A2. Start the Discover wizard**
+
+1. In the project, open **Servers, databases and web apps**.
+2. Under **Discovery and assessment**, select **Discover**.
+3. For *Are your servers virtualized?*, choose **Yes, with Hyper-V**.
+
+> Labels sometimes move between portal releases. You're looking for the page whose first box is **1: Generate project key**.
+
+**A3. Name the appliance**
+
+In **1: Generate project key → Name your appliance**, type **`mhcathvapp`**.
+
+| Rule | Why |
+|---|---|
+| Letters and numbers only, **3–14 characters**, no hyphens or spaces | The portal rejects anything else (*"must be between 3-14 characters"*) |
+| Use a new name each time you retry | A failed attempt can leave the old name half-created |
+
+**A4. Click Generate key and wait (2–5 min)**
+
+1. Select **Generate key**.
+2. **Keep this browser tab open** until it finishes. Closing it stops the setup.
+
+While it spins, Azure creates these resources **for you** in your lab resource group. You don't create any of them yourself:
+
+| Created automatically | Example name in the lab | What it's for |
+|---|---|---|
+| Hyper-V site (`Microsoft.OffAzure/HyperVSites`) | `mhcathvapp####site` | Azure's "folder" for this appliance. Every server it finds is stored here. |
+| Master site (`Microsoft.OffAzure/MasterSites`) | `migr-mhcat…mastersite` | Groups all sites (Hyper-V, physical, etc.) of the project. |
+| Assessment project (`Microsoft.Migrate/assessmentProjects`) | `mhcathvapp####project` | Holds the assessments and business case you build in [04](04-assess-business-case.md). |
+| Key Vault | `migr-mhcat####kv` | Stores the appliance's certificates securely. **Not** the same as the lab's own vault `kv-mhcat-…` with the lab password. |
+
+`####` is a random number the portal adds.
+
+> Spinning for more than 10 minutes and no new resources in the resource group? Your project is missing its server *solutions* (labs deployed before v0.1.6). Fix: [99 – Generate key spins forever](99-troubleshooting.md#generate-key-spins-forever).
+
+**A5. Copy and save the key**
+
+1. When it's done, a green tick appears and a **Project key** box shows a long string.
+2. Select the **copy icon** next to the key.
+3. Paste it into Notepad on your laptop and keep it until step C2.
+
+> Lost it? Come back to the same Discover page. The key for an existing appliance name is shown again, or you can generate a new one with a new name.
+
+**A6. Skip "2: Download Azure Catalyst appliance"**
+
+The lab already downloaded and imported the appliance VHD as the VM `azmigrate-appliance` on the Hyper-V host, so don't download it again.
+
+**A7. (Optional) Check it worked**
+
+In the portal, open your lab resource group → **Overview** and select **Show hidden types**. You should see the four new resources from A4. Or run this in Cloud Shell:
+
+```bash
+az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(type,'assessmentProjects')].{name:name,type:type}" -o table
+```
 
 ### B. Finish the appliance OOBE
 
