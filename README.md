@@ -16,6 +16,16 @@ A Windows Server 2022 Azure VM runs **nested Hyper-V**. Inside it, a data-driven
 
 ## Architecture
 
+**1. What the Deploy to Azure button creates** (and where each app lands after migration):
+
+![Azure architecture: resource group, on-premises VNet with Bastion, Hyper-V host and physical server, landing-zone VNet with migration targets, shared services](docs/images/architecture-azure.png)
+
+**2. Inside the Hyper-V host**, your simulated on-premises datacenter: six hotel servers on the LabNAT network plus the Catalyst appliance:
+
+![Inside the nested Hyper-V host: host services, LabNAT switch, web/app/data tiers, Catalyst appliance and the Azure target for each server](docs/images/architecture-onprem.png)
+
+<details><summary>Text version (Mermaid)</summary>
+
 ```mermaid
 flowchart LR
   subgraph AZ["Azure subscription (resource group)"]
@@ -60,6 +70,8 @@ flowchart LR
   MIG -. migrate / modernize .-> LZ
   TGT -.-> LZ
 ```
+
+</details>
 
 ### What gets deployed vs. what you deploy later
 
