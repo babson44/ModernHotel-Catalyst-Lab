@@ -1,5 +1,7 @@
 # 01 – Deploy the lab
 
+> New to the lab? Read [01b - What happens step by step](01b-what-happens-step-by-step.md) for a plain-English walkthrough of every resource and bootstrap step.
+
 > **Goal:** deploy the Grand Azure Hotel "on-premises" estate (nested Hyper-V host + 6 guests + Catalyst appliance) and the empty landing zone.
 > **Time:** ~10 min of clicks, then **2–3 h** of unattended bootstrap (media downloads include the ~7.5 GB appliance VHD).
 > **Product:** Azure Catalyst (formerly Azure Migrate).

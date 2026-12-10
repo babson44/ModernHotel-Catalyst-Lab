@@ -144,7 +144,7 @@ Connect to the host through **Bastion** and open `C:\Lab\LAB-STATUS.md` (desktop
 C:\Lab\scripts\Get-LabStatus.ps1
 ```
 
-Logs are in `C:\Lab\logs`. Full walkthrough: [docs/01-deploy.md](docs/01-deploy.md).
+Logs are in `C:\Lab\logs`. Full walkthrough: [docs/01-deploy.md](docs/01-deploy.md). Step-by-step explanation: [docs/01b-what-happens-step-by-step.md](docs/01b-what-happens-step-by-step.md).
 
 ### 4. Do the manual steps
 
@@ -178,6 +178,7 @@ These are rough **pay-as-you-go list-price estimates** for a US region at the ti
 |---|---|
 | [00-prereqs](docs/00-prereqs.md) | Roles, resource providers, Catalyst/Copilot tenant settings, region |
 | [01-deploy](docs/01-deploy.md) | Deploy, monitor bootstrap, parameters |
+| [01b-what-happens-step-by-step](docs/01b-what-happens-step-by-step.md) | Plain-English walkthrough: every resource, every bootstrap step, how to check progress |
 | [02-discover-appliance](docs/02-discover-appliance.md) | Register the Hyper-V appliance, agentless discovery, dependencies |
 | [03-discover-collector](docs/03-discover-collector.md) | Offline Catalyst Collector |
 | [03b-discover-import](docs/03b-discover-import.md) | Import RVTools / CMDB data ([samples/import](samples/import)) |
