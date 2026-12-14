@@ -154,8 +154,11 @@ ssh labadmin@192.168.10.15
 Type the lab password if asked, then paste:
 
 ```bash
+cd /tmp
 sudo -u postgres psql
 ```
+
+> `cd /tmp` avoids a harmless *could not change directory to "/home/labadmin"* warning. To check whether the role already exists, run `sudo -u postgres psql -tAc "SELECT rolname FROM pg_roles WHERE rolname='catalyst_discovery'"`. No output means it doesn't exist yet.
 
 Inside `psql` (the prompt changes to `postgres=#`), paste this. **Replace `<lab password>`** with your lab password and keep the single quotes:
 
