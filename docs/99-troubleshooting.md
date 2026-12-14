@@ -191,7 +191,7 @@ Still stuck after the fix? Use **Azure Catalyst → Create project** in the same
 - **Agentless dependency analysis takes snapshots; it doesn't record traffic.** Every 5 minutes the appliance lists the connections open on each server, and it uploads them every 6 hours.
   - Tomcat keeps a permanent pool of PostgreSQL connections, so java → pg is always captured.
   - hotel-web and hotel-svc only open SQL and HTTP connections while someone is using the site. With nobody browsing, there's nothing to see.
-- **60006 is the appliance itself.** It's a Hyper-V guest, so it's discovered, but `labadmin` isn't an admin on its Windows. It's not part of the hotel and is never migrated. **Ignore it.** Optional, to clear it: on the appliance (`https://mhcathvapp:44368`) → Step 3 → **Add credentials** → *Windows (Non-domain)*, friendly name `applianceauth`, user `Administrator`, and the password you set for the appliance in [02 §B](02-discover-appliance.md#b-finish-the-appliance-oobe). Save, then **Revalidate**.
+- **60006 is the appliance itself.** It's a Hyper-V guest, so it's discovered, but `labadmin` isn't an admin on its Windows. It's not part of the hotel and is never migrated. **Ignore it.** Optional, to clear it: on the appliance (`https://192.168.10.20:44368`) → Step 3 → **Add credentials** → *Windows (Non-domain)*, friendly name `applianceauth`, user `Administrator`, and the password you set for the appliance in [02 §B](02-discover-appliance.md#b-finish-the-appliance-oobe). Save, then **Revalidate**.
 
 **Fix: run the traffic generator on the host.** It's read-only: it requests price quotes, the Rooms and Guests pages and the loyalty member list every 30 s, and writes no bookings. Labs from **v0.1.7** install it automatically, so just check it's running:
 
@@ -228,7 +228,7 @@ Stop or remove the generator (for example, before a migration cutover test): `St
 
 **Fix:**
 1. Labs deployed with **v0.1.6+** already have the read-only role `catalyst_discovery`, with the lab password. Older labs: run the one-time SQL in [02 §E](02-discover-appliance.md#one-time-fix-for-labs-deployed-before-v016-creates-catalyst_discovery).
-2. On the appliance (`https://mhcathvapp:44368`) → Step 3 → **Add credentials** → type **PostgreSQL**, friendly name `pgauth`, user `catalyst_discovery`, lab password.
+2. On the appliance (`https://192.168.10.20:44368`) → Step 3 → **Add credentials** → type **PostgreSQL**, friendly name `pgauth`, user `catalyst_discovery`, lab password.
 3. Check reachability from the appliance (PowerShell on `mhcathvapp`): `Test-NetConnection 192.168.10.15 -Port 5432` should return `TcpTestSucceeded : True`. The lab already allows `192.168.10.0/24` in `pg_hba.conf` and listens on all addresses.
 4. Wait for the next discovery cycle (PostgreSQL configuration is refreshed about every 24 h; the first result usually appears within a few hours).
 

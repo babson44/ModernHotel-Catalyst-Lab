@@ -139,7 +139,7 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 
 3. **Start discovery**.
 
-> **Already started discovery without `pgauth`?** No problem. Go back to the appliance page (`https://mhcathvapp:44368`), select **Add credentials** in Step 3, add `pgauth` as above, and save. The appliance uses new credentials on its next cycle; you don't need to restart discovery.
+> **Already started discovery without `pgauth`?** No problem. Go back to the appliance page (`https://192.168.10.20:44368`), select **Add credentials** in Step 3, add `pgauth` as above, and save. The appliance uses new credentials on its next cycle; you don't need to restart discovery.
 
 #### One-time fix for labs deployed before v0.1.6 (creates `catalyst_discovery`)
 
