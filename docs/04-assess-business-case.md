@@ -26,7 +26,7 @@
 
 > **What changed from classic Azure Migrate:** Catalyst has **no "Groups" page** and **no "Assess → Azure VM / Azure SQL / Web apps" menu**. You now:
 > 1. Group servers into an **Application** (Discover → Applications).
-> 2. Create **one assessment** that covers every workload type at once (Plan → Assessments → **Create assessment**).
+> 2. Create **one assessment** that covers every workload type at once (Plan → Assessments → **Create assessment** → **Add applications**). This is the only entry point; Discover → Applications has no assessment button.
 >
 > The business case is under **Decide**, even though you build it after the assessment.
 
@@ -111,49 +111,85 @@ An **application** is a named set of workloads (servers, databases, web apps) th
 
 ### C. Create one assessment for the whole hotel (Plan → Assessments)
 
-**C1. Start the wizard** in either of these ways:
-- **Discover → Applications** → tick **GrandAzureHotel** → **Create assessment**, or
-- **Plan → Assessments** → **Create assessment**.
+> The **only** way in is **Plan → Assessments → Create assessment**. Discover → Applications has no *Create assessment* button. The wizard has four tabs: **Basics → General → Advanced → Review + Create assessment**.
 
-**C2. Name:** `asmtgrandazurehotel`.
+#### C1. Basics tab
 
-**C3. Add workloads** → select **GrandAzureHotel**, or the six servers. Expand the servers and check that these are included:
-- the 6 servers
-- `hotel-sql\MSSQLSERVER`
-- the 3 web apps
-- the PostgreSQL instance, if it was discovered
+1. In the left menu, select **Plan → Assessments** → **+ Create assessment**.
+2. **Assessment name:** `asmtgrandazurehotel`
+3. Under **Applications and workloads**, select **+ Add applications**. Tick **GrandAzureHotel** and select **Add**.
+   - This pulls in everything you linked to the application in step B: the 6 servers, plus SQL, web apps and PostgreSQL if they were discovered.
+   - *Alternative:* **+ Add workloads** lets you pick servers, databases and web apps one by one. Use it for a single-workload assessment, for example only PostgreSQL in [11](11-postgres-assessment.md).
+4. Check that the list now shows **GrandAzureHotel**, then select **Next**.
 
-Then select **Add**.
+#### C2. General tab
 
-**C4. Review selected workloads** → **Next**.
+Set each field top to bottom, in the same order as the portal:
 
-**C5. General tab:**
+**Target and pricing**
 
-| Setting | Value |
-|---|---|
-| Default target location | Your lab region (e.g. **Central US**) |
-| Default environment | **Production** (or Dev/Test to show cheaper pricing) |
-| Currency / Program/offer | Your currency / **Pay-as-you-go** |
-| Default savings option | **None** for a clean comparison, or **3 years reserved** to show savings |
-| Discount (%) | 0 |
-| Sizing criteria | **Performance-based**. Use **As on-premises** if discovery is less than a few hours old. |
-| Performance history | **1 day** |
-| Percentile utilization | **95th** |
-| Comfort factor | **1.3** |
-| Azure Hybrid Benefit | **No**. The guests use evaluation licences. |
+| Field | Set it to | Why |
+|---|---|---|
+| Default target location | **Central US** (your lab region) | Prices and SKU availability come from this region |
+| Default environment | **Production** | *Dev/Test* shows cheaper dev/test pricing |
+| Migration preference | **Modernize (AI-ready)** | Recommends PaaS targets: App Service, SQL MI, AKS/Container Apps, PostgreSQL flexible server. This is the modernization + AI story. **Migrate** = lift-and-shift to Azure VMs. |
+| Currency | **US Dollar ($)** | |
+| Program/offer | **Pay-As-You-Go** | |
+| Default savings option | **3 years reserved as applicable** (default) | Shows the best price. Pick **None** to compare raw pay-as-you-go. |
+| Discount (%) | *(greyed out: leave)* | Only editable for some offers |
+| Subscription / Uptime | *(greyed out "Not applicable": leave)* | Not used for this offer and environment |
 
-**C6. Advanced tab.** Select **Edit defaults** to change a workload type; otherwise leave the defaults:
+**Landing Zones**
 
-| Workload type | Suggested setting |
-|---|---|
-| Server (Machine) | VM series: leave default. Security: **Trusted Launch** where offered. |
-| SQL Server | Target: **Recommended**, so it compares SQL MI, SQL Database and SQL Server on Azure VM |
-| Web application (ASP.NET / Java) | Leave the defaults; it compares App Service, AKS and Container Apps where available |
-| PostgreSQL (preview) | Service tier **General Purpose** (or **Burstable** for dev/test) |
+| Field | Set it to | Why |
+|---|---|---|
+| Include Platform Landing Zone recommendations and cost in TCO | ☐ **Unticked** (default) | Keeps the cost about the hotel app. Tick it to also show hub network, firewall and similar platform costs. |
+| Include application architecture and application landing zone recommendations | ☑ **Ticked** (default) | Gives a target architecture for the hotel, which you use later in **Plan → Application design** |
 
-**C7.** Select **Review + create** → **Create**. Wait 5–15 minutes.
+**Assessment criteria**
 
-**C8. Open it:** **Plan → Assessments** → `asmtgrandazurehotel`.
+| Field | Set it to | Why |
+|---|---|---|
+| Sizing criteria | **Performance-based** | Right-sizes from real CPU, memory and disk use. Choose **As on-premises** if discovery started less than a few hours ago. |
+| Performance history | **1 Day** | The lab has about a day of data |
+| Percentile utilization | **95th** | Ignores short spikes |
+| Comfort factor | **1** (default) | Good for the lab. Use **1.3** to add 30 % headroom, as you would for a real customer. |
+
+**Azure hybrid benefit**
+
+| Field | Set it to | Why |
+|---|---|---|
+| I have a Windows Server license | ☐ **Untick** for honest pricing | The guests run evaluation licences. Leave it ticked only to demo the "up to 85 % savings" story for a customer with Software Assurance. |
+| I have Enterprise Linux subscriptions | ☐ **Untick** | Covers RHEL and SLES only. The lab's Linux guests are Ubuntu, so it doesn't apply. |
+
+**Security**
+
+| Field | Set it to | Why |
+|---|---|---|
+| Include Microsoft Defender for cloud? | ☑ **Ticked** (default) | Adds security cost and value to the TCO |
+
+Select **Next**.
+
+#### C3. Advanced tab
+
+The portal says *"You can proceed with assessment without customizing advanced settings"*. **For the lab, leave everything at the defaults and select Next.** You can change these later and **recalculate** the assessment.
+
+What each **Edit defaults** link controls, in case you want to show it:
+
+| Section | Row | What you can change |
+|---|---|---|
+| Infrastructure settings | Server (Machine) | VM series, storage type, security (e.g. Trusted Launch) |
+| Infrastructure settings | File shares | Azure Files tier and redundancy |
+| Database settings | SQL Server | Target type (leave **Recommended** so it compares SQL MI, SQL Database and SQL Server on Azure VM), service tier |
+| Database settings | PostgreSQL | Flexible server tier: **General Purpose**, or **Burstable** for dev/test |
+| Web app settings | Web application (Java/ASP.Net) | App Service plan / container targets |
+| Application settings | Application | Settings for application-level recommendations |
+
+#### C4. Review + Create assessment
+
+1. Check the summary: name `asmtgrandazurehotel`, application GrandAzureHotel, Central US, **Modernize (AI-ready)**, Performance-based / 1 Day / 95th.
+2. Select **Create assessment**. It takes about 5–15 minutes.
+3. Open it: **Plan → Assessments** → `asmtgrandazurehotel`. Use **Refresh** if it still shows *Computing*.
 
 ### D. Read the assessment
 
@@ -191,10 +227,10 @@ Or choose **Define configuration** and set:
 |---|---|
 | Default target location | Lab region |
 | Default environment | Production |
-| **Migration preference** | **Modernize**. This makes the *PaaS preferred* path the recommended one. Choose *Migrate to Azure VMs* to recommend lift-and-shift instead. |
+| **Migration preference** | **Modernize (AI-ready)**, same as the assessment. This makes the *PaaS preferred* path the recommended one. Choose **Migrate** to recommend lift-and-shift to Azure VMs instead. |
 | Currency / Program/offer / Savings | Same as the assessment |
 | Landing zones | Optional: include landing-zone cost |
-| Azure Hybrid Benefit | No (eval licences) |
+| Azure hybrid benefit | Same as the assessment: **untick** both boxes (eval licences, Ubuntu) |
 | Include Microsoft Defender for Cloud | Yes, to show security cost and value |
 
 Leave **Advanced** at the defaults → **Save**.
