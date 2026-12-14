@@ -161,11 +161,25 @@ Manually created waves skip §D: they appear directly under **Execute → Waves*
 
 **D2.** **Refresh**: the committed waves show **Committed**. Open **Execute → Waves** and they're listed there.
 
-> You can commit one wave at a time. Commit `Wave0-FilesPG` first, and keep the others *Proposed* while you regenerate with dependency data.
+> You can commit one wave at a time. For the lab, committing all three is fine: committing **doesn't start any migration**.
+> - A risk such as *"GrandAzureHotel spans Wave0-FilesPG, Wave1-SQLMI and Wave2-Modernize"* is expected, because you split the app on purpose.
+> - Once committed, a wave is no longer changed by **Regenerate**. If you'd like dependency data to influence the later waves, commit only `Wave0-FilesPG` now and commit the rest after regenerating.
 
 ### E. Run a wave (Execute → Waves) – optional
 
 You can drive the migrations from the wave or directly from [06](06-lift-and-shift.md) and [06b](06b-agent-based-physical.md). Both use the same replication engine.
+
+**Before you click Start execution** (Learn: *Execute a migration wave*):
+
+| Check | Where |
+|---|---|
+| The wave's status is **Not Started**, not *Pending configuration* | Execute → Waves |
+| You have **Azure Migrate Owner** or **Azure Migrate Execute Expert** on the project | Project → Access control (IAM) |
+| The **project's managed identity** has **Azure Migrate Execute Expert** + **Contributor** on the Catalyst resource group **and** on the target subscription | Resource group / subscription → Access control (IAM) → Role assignments |
+| The tooling for each migration method is ready: the Hyper-V replication provider ([06 §A–B](06-lift-and-shift.md)), DMS for SQL MI ([07](07-sql-to-sqlmi.md)), Storage Mover for files ([12](12-files-to-azure-files.md)) | Docs 06, 07 and 12 |
+| The **Platform Landing Zone** that the wave plan says must exist before any wave | Plan → Application design |
+
+> Execution is **forward-only**: no step can be skipped and nothing rolls back. Start with `Wave0-FilesPG`, the low-risk pilot, and review every **approval** step before you approve it.
 
 **E1.** Open the wave (e.g. **Wave3-Rehost**) → **Overview**. Use **Add** → **Applications** or **Workloads** if anything is missing. For waves you built by hand (§C option 2), use **Configure settings** → **Configure workload settings** to set each workload's target service and migration method (Export file → edit the CSV → Validate → Save settings).
 
