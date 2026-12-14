@@ -19,7 +19,7 @@
 | Left-menu section | What you do there | Lab doc |
 |---|---|---|
 | **Discover** | All inventory, **Applications**, Dependency analysis, Infrastructure, Databases, Web apps | 02 (done), **04 A–B** |
-| **Plan** | **Assessments**, Application design, Wave plan | **04 C–D**, [05](05-wave-planning.md) |
+| **Plan** | **Assessments**, Application design, Wave plan (also reachable from each assessment path card → *Generate / View wave plan*) | **04 C–D**, [05](05-wave-planning.md) |
 | **Decide** | **Business case**, Software recommendations, Security Insights, Decision briefings | **04 E–F** |
 | **Execute** | Waves, Migrations | [05](05-wave-planning.md), [06](06-lift-and-shift.md), [06b](06b-agent-based-physical.md) |
 | **Manage** | Appliances, Properties, Cost assumptions, Infrastructure servers, **Server replication**, Jobs, Events | [06](06-lift-and-shift.md) |

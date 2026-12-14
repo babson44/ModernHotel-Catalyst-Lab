@@ -11,7 +11,7 @@
 
 | Capability | Status |
 |---|---|
-| Wave plan (recommendations, risks, *Review and commit waves*) | **Preview** – Learn: *Configure a wave plan in Azure Catalyst (preview)* |
+| Wave plan (recommendations, risks, *Review and commit waves*) | **Preview** – Learn: *Configure a wave plan in Azure Catalyst* |
 | Executing a wave (Execute → Waves → Execution plan) | **Preview** – servers, SQL MI (DMS) and file shares run for real; other workloads become manual acknowledgement steps |
 | SQL → SQL MI execution from Catalyst | Verify in portal (fallback: Azure DMS – [07](07-sql-to-sqlmi.md)) |
 
@@ -56,67 +56,99 @@ flowchart LR
 
 ## Steps
 
-> **Where things are in Catalyst:**
-> - **Plan → Wave plan** is where you *design* the waves.
-> - **Execute → Waves** is where you *run* them.
+> **Where things are in Catalyst. Three pages look alike:**
+>
+> | Page | What it does | Asks for an assessment? |
+> |---|---|---|
+> | **Wave plan** (from the assessment, or **Plan → Wave plan**) | Catalyst *recommends* waves from the assessment, dependencies and risks. You edit and commit them. | ✅ Yes, it's built from one assessment + one path |
+> | **Execute → Waves → Create wave** (*"Create Wave – From all inventory"*) | You build **one** wave by hand: name, start date, **Add applications / Add workloads** | ❌ No |
+> | **Execute → Waves** (list) | Where committed waves live and where you *run* them | – |
 >
 > Committing a plan does **not** start any migration.
 
-### A. Generate the wave plan (Plan → Wave plan)
+### A. Generate the wave plan
 
-**A1.** In the left menu, select **Plan → Wave plan**.
+The easiest way in is from the assessment you built in [04](04-assess-business-case.md):
 
-**A2. Planning based on** → choose the assessment **`asmtgrandazurehotel`** from [04](04-assess-business-case.md).
+**A1.** **Plan → Assessments** → open **`asmtgrandazurehotel`**.
 
-**A3. Selected path** → **PaaS preferred** to match this lab's modernization story, or **Lift and shift** for a rehost-only demo.
+**A2.** The page shows one card per **path**: **PaaS preferred** (selected and recommended), **PaaS only** and **Lift and shift to Azure**.
+- A card showing **View wave plan** already has a plan. Catalyst generates it automatically for the selected path, and usually for Lift and shift too.
+- A card showing **Generate wave plan** doesn't have one yet. Click it; for this small lab it's done in under a minute, and the button turns into **View wave plan**.
 
-**A4.** Generate the plan. It takes about 3 minutes; select **Refresh** until it appears.
+**A3.** On the **PaaS preferred** card, click **View wave plan**. The page title is **`WavePlan_asmtgrandazurehotel_PaaSPreferred`**.
 
-### B. Review Catalyst's recommendation
+> **Other way in:** **Plan → Wave plan**, then choose the assessment in **Planning based on assessment** and the path in **Selected path**. If you land on a page called **Create Wave** with *Add applications / Add workloads* and no assessment picker, you're on **Execute → Waves → Create wave**, which is the manual builder. See [§C option 2](#option-2-build-the-four-waves-by-hand-execute--waves--create-wave).
 
-Catalyst proposes waves from **dependencies, readiness and risk**. Check each part:
+### B. Read Catalyst's recommendation
 
-| Section | What to check |
+What you'll see for the hotel on day 1:
+
+| Section | Lab result | What it means |
+|---|---|---|
+| **Waves / Applications / Workloads / Risk** | **1** wave, **1** application, **12** workloads, **2** risks | The 6 servers plus their SQL instance and database, PostgreSQL instance, and the IIS/Tomcat web apps |
+| **Waves** table | `Wave1`, *Proposed*, est. monthly cost ≈ $3.2k | Everything is in one wave. The cost excludes the Platform Landing Zone and networking, which are listed separately underneath |
+| **Wave plan reasoning** | *Each application's workloads are kept in a single wave* | You grouped the whole hotel into **one application** (`GrandAzureHotel`) in [04 §B](04-assess-business-case.md). The rule **"All components of the same application must migrate together"** (Appendix → Conditions, *Fulfilled*) therefore keeps all 12 workloads together, and 12 is well under the *15–50 workloads per wave* default |
+| **Cross wave dependencies** | *None of the 6 servers have dependency data* | Dependency data uploads every 6 h and needs real traffic ([02 §F](02-discover-appliance.md#f-verify-in-the-portal)). Regenerate tomorrow |
+| **Risk 01 (Medium)** | Missing dependency data, and **3 workloads have no environment** (e.g. *Default Web Site*, *loyalty*) | Fix: wait for dependency data, and tag those workloads **Environment = Production** in the inventory (*Discover → All inventory* → select → **Tags**). Then **Regenerate** |
+| **Risk 02 (High)** | A business-critical application is in the first and only wave, so nothing de-risks it | That's the reason the lab splits the hotel into 4 waves ([§C](#c-split-the-hotel-into-the-four-lab-waves)) |
+| **Appendix → Workload and wave details** | `Waves_Wave_Plan.csv`, `Inventory_wave_mapping_Wave_Plan.csv` | You get these with **Download** (a ZIP that also has Markdown reports, handy to paste into Copilot) |
+
+> **Demo tip:** "One wave, two risks" is a good talking point. It shows Catalyst respects the application boundary you defined, and its risks tell you exactly what to improve: dependency data, environment tags, and a pilot wave.
+
+Optional: ask the Catalyst agent *"Why is everything in one wave and how do I reduce risk 02?"*
+
+### C. Split the hotel into the four lab waves
+
+Pick **one** option.
+
+#### Option 1: edit the wave plan (recommended, keeps Catalyst's risk analysis)
+
+**C1.** On the wave plan page, select **Configure** → **Configure waves** → **Export file**. This gives you the inventory-to-wave mapping CSV for *this* assessment and path.
+
+**C2.** Open it in Excel. There's **one row per workload** (12 rows). Change **only the `Wave name` column**. Don't add or delete rows, and don't touch *Wave status*, IDs or headers.
+
+| Workloads (rows) | Wave name |
 |---|---|
-| **Waves** table | Which workload lands in which wave. Compare with the target table above. |
-| **Reasoning** | Why Catalyst grouped things that way. Great to read aloud in a demo. |
-| **Cross-wave dependencies** | E.g. *hotel-web → hotel-sql:1433* if they're in different waves. That's acceptable here: SQL moves first, and [07](07-sql-to-sqlmi.md) updates the connection strings. |
-| **Risks** | End-of-support OS/DB, readiness warnings (WCF, Java 8) |
+| hotel-files, hotel-pg and the PostgreSQL instance | `Wave0-FilesPG` |
+| hotel-sql, the SQL instance and `HotelDb` | `Wave1-SQLMI` |
+| hotel-web, hotel-svc, hotel-java and their web apps (*Default Web Site*, *loyalty*, …) | `Wave2-Modernize` |
+| anything left over | `Wave3-Rehost` |
 
-Optional: ask the Catalyst agent *"Explain why hotel-svc is in wave 2 and what blocks it."*
+**C3.** Save it **as CSV**. Back in **Configure waves** → **File source** → pick the file → **Validate file**. Keep the pane open until validation finishes. If it fails, download the error file, fix the CSV, and validate again.
 
-### C. Adjust the waves (Configure → CSV round trip)
+**C4.** **Save configurations** → wait → **Refresh**. You should now see **4 waves**.
+- Expect a new risk saying the *"same application in the same wave"* condition is broken. That's intended: you split the application on purpose.
+- Risk 02 should go away, because Wave0 is now a low-risk pilot.
 
-Waves are edited through a CSV, not drag-and-drop.
+> ⚠️ **Regenerate** throws away imported edits. Do **Download** first if you want to keep them.
 
-**C1.** Select **Configure** → **Export** (CSV).
+#### Option 2: build the four waves by hand (Execute → Waves → Create wave)
 
-**C2.** Open the CSV in Excel. There's **one row per workload**. Only edit the **Wave name** column. Don't change status or ID columns.
+Use this if you don't want a CSV round trip. You lose the wave plan's risk report.
 
-| Workload | Wave name |
-|---|---|
-| hotel-files, hotel-pg (and PG instance) | `Wave0-FilesPG` |
-| hotel-sql (and `HotelDb`) | `Wave1-SQLMI` |
-| hotel-web, hotel-svc, hotel-java (and their web apps) | `Wave2-Modernize` |
-| anything left / to rehost | `Wave3-Rehost` |
+1. **Execute → Waves → Create wave**. Name `Wave0-FilesPG`, pick a start date.
+2. Click **Add workloads**, **not** *Add applications*. *Add applications* puts all 12 hotel workloads in this one wave, which is what the screen shows as *"1 applications (with 12 workloads) selected"*. If you already added the application, click the 🗑️ next to *1 application(s) selected* first.
+3. Tick hotel-files, hotel-pg and the PostgreSQL instance → **Add workloads** → **Create wave**.
+4. Repeat for `Wave1-SQLMI`, `Wave2-Modernize` and `Wave3-Rehost` with the workloads in the table above. A workload can only be in one wave.
 
-**C3.** Save → back in the portal, **Import** the CSV → wait for **validation** → **Save**.
+Manually created waves skip §D: they appear directly under **Execute → Waves**.
 
-**C4.** Optional: **Download** the plan to share with the customer.
+### D. Commit (option 1 only)
 
-### D. Commit
+**D1.** On the wave plan page, select **Review and commit waves** → tick the waves in the recommended order (start with `Wave0-FilesPG`) → commit.
 
-**D1.** Select **Review and commit waves** → confirm.
+**D2.** **Refresh**: the committed waves show **Committed**. Open **Execute → Waves** and they're listed there.
 
-**D2.** In the left menu, open **Execute → Waves**. The four waves are listed there.
+> You can commit one wave at a time. Commit `Wave0-FilesPG` first, and keep the others *Proposed* while you regenerate with dependency data.
 
 ### E. Run a wave (Execute → Waves) – optional
 
 You can drive the migrations from the wave or directly from [06](06-lift-and-shift.md) and [06b](06b-agent-based-physical.md). Both use the same replication engine.
 
-**E1.** Open **Wave3-Rehost** → **Overview** → **Add** → **Applications** or **Workloads** to add anything missing.
+**E1.** Open the wave (e.g. **Wave3-Rehost**) → **Overview**. Use **Add** → **Applications** or **Workloads** if anything is missing. For waves you built by hand (§C option 2), use **Configure settings** → **Configure workload settings** to set each workload's target service and migration method (Export file → edit the CSV → Validate → Save settings).
 
-**E2.** Open the **Execution plan** tab → **Generate**. Catalyst builds ordered steps with **Depends on** links and **approval** steps.
+**E2.** Open the **Execution plan** tab. Waves committed from a wave plan already have one, because it's generated automatically. Otherwise select **Generate execution plan**, or **Regenerate plan** if a banner says it's out of date. You'll see ordered steps with **Depends on** links and **approval** steps.
 
 **E3.** Review the steps, then **Start**. What each workload type gets:
 
@@ -134,7 +166,7 @@ You can drive the migrations from the wave or directly from [06](06-lift-and-shi
 
 ## Expected result
 
-- A committed wave plan with four waves under **Execute → Waves**.
+- A wave plan for `asmtgrandazurehotel` (PaaS preferred) split into four waves, committed and listed under **Execute → Waves**.
 - Each wave can generate an execution plan: real migration steps for servers, SQL MI and file shares, and acknowledgement steps for app workloads.
 
 ## Notes
@@ -148,5 +180,7 @@ No cost.
 ## Learn
 
 - [Wave migrations overview](https://learn.microsoft.com/azure/migrate/wave-migrations-overview?view=migrate)
-- [Configure a wave plan (preview)](https://learn.microsoft.com/azure/migrate/configure-customize-wave?view=migrate)
+- [Configure a wave plan](https://learn.microsoft.com/azure/migrate/how-to-configure-wave-plan?view=migrate)
+- [Wave plan overview](https://learn.microsoft.com/azure/migrate/wave-plan-overview?view=migrate)
+- [Configure and customize a wave (execution)](https://learn.microsoft.com/azure/migrate/configure-customize-wave?view=migrate)
 - [Dependency analysis](https://learn.microsoft.com/azure/migrate/concepts-dependency-visualization)
