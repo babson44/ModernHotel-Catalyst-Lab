@@ -78,7 +78,7 @@ The easiest way in is from the assessment you built in [04](04-assess-business-c
 
 **A3.** On the **PaaS preferred** card, click **View wave plan**. The page title is **`WavePlan_asmtgrandazurehotel_PaaSPreferred`**.
 
-> **Other way in:** **Plan → Wave plan**, then choose the assessment in **Planning based on assessment** and the path in **Selected path**. If you land on a page called **Create Wave** with *Add applications / Add workloads* and no assessment picker, you're on **Execute → Waves → Create wave**, which is the manual builder. See [§C option 2](#option-2-build-the-four-waves-by-hand-execute--waves--create-wave).
+> **Other way in:** **Plan → Wave plan**, then choose the assessment in **Planning based on assessment** and the path in **Selected path**. These two pickers only appear **after at least one wave plan has been generated**. On a brand-new project, generate it from the assessment card first (A2), and the Wave plan tab works from then on. If you land on a page called **Create Wave** with *Add applications / Add workloads* and no assessment picker, you're on **Execute → Waves → Create wave**, which is the manual builder. See [§C option 2](#option-2-build-the-four-waves-by-hand-execute--waves--create-wave).
 
 ### B. Read Catalyst's recommendation
 
