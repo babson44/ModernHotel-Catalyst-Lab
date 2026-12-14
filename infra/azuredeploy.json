@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "4117393129275156063"
+      "templateHash": "12480599632571737909"
     },
     "name": "ModernHotel Catalyst Lab",
     "description": "Nested Hyper-V \"on-prem\" hotel estate for Azure Catalyst + GitHub Copilot modernization labs."
@@ -150,14 +150,14 @@
     },
     "appReleaseTag": {
       "type": "string",
-      "defaultValue": "v0.1.7",
+      "defaultValue": "v0.1.8",
       "metadata": {
         "description": "Release tag whose assets are installed into the nested guests."
       }
     },
     "_artifactsLocation": {
       "type": "string",
-      "defaultValue": "https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.7/",
+      "defaultValue": "https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.8/",
       "metadata": {
         "description": "Base URI of the repo content used to fetch scripts (must end with /). Pinned to a release tag by default."
       }
@@ -1641,7 +1641,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "16382821913051187852"
+              "templateHash": "6343575804379043901"
             }
           },
           "parameters": {
@@ -1714,6 +1714,7 @@
               "scripts/host/Initialize-LabHost.ps1",
               "scripts/host/LabCommon.psm1",
               "scripts/host/LabManifest.psd1",
+              "scripts/host/New-StorageMoverAgent.ps1",
               "scripts/guests/windows/Initialize-Guest.ps1",
               "scripts/guests/windows/Install-HotelWeb.ps1",
               "scripts/guests/windows/Install-HotelSvc.ps1",
