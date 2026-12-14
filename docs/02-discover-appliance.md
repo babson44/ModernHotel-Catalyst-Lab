@@ -106,7 +106,7 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 1. Bastion into `vm-<prefix>-hv` as `labadmin`.
 2. Open **Hyper-V Manager** → `azmigrate-appliance` → **Connect**.
 3. Accept the licence terms and set the local **Administrator** password (use the lab password to keep it simple). Sign in.
-4. The config manager opens automatically in Edge on the appliance. You can also use it from the host: `https://192.168.10.20:44368` (accept the self-signed certificate).
+4. The config manager opens automatically in Edge on the appliance. You can also use it from the host: `https://192.168.10.20:44368` (accept the self-signed certificate). When Windows asks you to *Sign in to access this site*, enter the **appliance's** local account, not `labadmin`: user `<appliance-computer-name>\Administrator` (for example `WIN-HE83BBJQC69\Administrator`, or `192.168.10.20\Administrator`), plus the password you set in step 3.
 
 ### C. Register the appliance
 
