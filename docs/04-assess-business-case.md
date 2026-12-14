@@ -74,7 +74,11 @@ Open the project: [portal.azure.com](https://portal.azure.com) → search **Azur
 - hotel-svc → hotel-sql:1433
 - hotel-java → hotel-pg:5432
 
-> Something missing? SQL, web apps and PostgreSQL appear **a few hours** after the servers, and dependency data needs some traffic. See the tip in [02 §F](02-discover-appliance.md#f-verify-in-the-portal). PostgreSQL missing: see [99](99-troubleshooting.md#postgresql-not-discovered-by-the-appliance).
+> Something missing?
+> - SQL, web apps and PostgreSQL appear **a few hours** after the servers.
+> - **Only hotel-java → hotel-pg on the map?** The Windows tiers only show up while the app is in use. Check that task `ModernHotelTraffic` is running on the host, set the time range to **Last 7 days**, and allow 6–24 h. See [99 → Dependency map](99-troubleshooting.md#dependency-map-shows-only-hotel-java--hotel-pg).
+> - **60006 "access denied" on azmigrate-appliance** in Action center: harmless. That's the appliance discovering itself, and you won't migrate it.
+> - PostgreSQL missing: see [99](99-troubleshooting.md#postgresql-not-discovered-by-the-appliance).
 
 ### B. Create the application `GrandAzureHotel` (replaces "Groups")
 

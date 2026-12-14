@@ -52,6 +52,7 @@ var scriptFiles = [
   'scripts/Install-Collector.ps1'
   'scripts/Start-Lab.ps1'
   'scripts/Stop-Lab.ps1'
+  'scripts/Start-HotelTraffic.ps1'
 ]
 
 resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {

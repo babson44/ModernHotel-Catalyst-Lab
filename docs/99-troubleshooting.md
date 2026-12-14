@@ -179,7 +179,42 @@ Still stuck after the fix? Use **Azure Catalyst → Create project** in the same
 | Linux software inventory / dependencies empty | `labadmin` needs sudo without password: `sudo -n true` on hotel-java/hotel-pg must succeed |
 | Windows guests "access denied" | WinRM 5985 open, `LocalAccountTokenFilterPolicy=1` (set by the guest scripts), user `labadmin` |
 | SQL not discovered | Windows auth needs `labadmin` to be sysadmin; otherwise add a SQL-auth discovery login (`sa` is disabled) |
-| No dependencies | Generate traffic; data appears gradually (hours) |
+| No dependencies | See [Dependency map shows only hotel-java → hotel-pg](#dependency-map-shows-only-hotel-java--hotel-pg) |
+
+## Dependency map shows only hotel-java → hotel-pg
+
+**Symptoms:**
+- **Discover → Dependency analysis** shows one arrow, hotel-java → hotel-pg, and nothing for hotel-web, hotel-svc or hotel-sql.
+- **Action center** shows **60006 "Server reachable but access denied"** on **azmigrate-appliance**, and the page says "6 out of 7 discovered servers".
+
+**Why:**
+- **Agentless dependency analysis takes snapshots; it doesn't record traffic.** Every 5 minutes the appliance lists the connections open on each server, and it uploads them every 6 hours.
+  - Tomcat keeps a permanent pool of PostgreSQL connections, so java → pg is always captured.
+  - hotel-web and hotel-svc only open SQL and HTTP connections while someone is using the site. With nobody browsing, there's nothing to see.
+- **60006 is the appliance itself.** It's a Hyper-V guest, so it's discovered, but `labadmin` isn't an admin on its Windows. It's not part of the hotel and is never migrated. **Ignore it.**
+
+**Fix: run the traffic generator on the host.** It's read-only: it requests price quotes, the Rooms and Guests pages and the loyalty member list every 30 s, and writes no bookings. Labs from **v0.1.7** install it automatically, so just check it's running:
+
+```powershell
+Get-ScheduledTask -TaskName ModernHotelTraffic | Select-Object TaskName, State     # State should be Running
+Get-Content C:\Lab\logs\traffic.log -Tail 5                                        # ok=... fail=0 every ~10 min
+```
+
+Older labs (no task): in an **Administrator PowerShell on the host**, download the script and install it:
+
+```powershell
+$u = 'https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/main/scripts/Start-HotelTraffic.ps1'
+Invoke-WebRequest -Uri $u -OutFile C:\Lab\scripts\Start-HotelTraffic.ps1 -UseBasicParsing
+& C:\Lab\scripts\Start-HotelTraffic.ps1 -Install
+```
+
+Then:
+1. Wait **6–24 hours**. The data is uploaded in 6-hour batches.
+2. In **Dependency analysis**, set the time range to **Last 7 days** and select **hotel-web**.
+3. Expect hotel-web → hotel-sql:1433, hotel-web → hotel-svc:80, hotel-svc → hotel-sql:1433 and hotel-java → hotel-pg:5432.
+4. The traffic comes from the host (192.168.10.1), which isn't a discovered server. Those inbound arrows show as **unresolved** and are hidden by the default *Resolvable* filter, which is fine.
+
+Stop or remove the generator (for example, before a migration cutover test): `Stop-ScheduledTask ModernHotelTraffic`, or `& C:\Lab\scripts\Start-HotelTraffic.ps1 -Uninstall`.
 
 ## PostgreSQL not discovered by the appliance
 

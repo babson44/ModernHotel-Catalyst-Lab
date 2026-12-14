@@ -53,6 +53,7 @@ scripts/Get-LabStatus.ps1                    status report (phases, VMs, heartbe
 scripts/Register-ReplicationProvider.ps1     silent Hyper-V replication provider install + registration with key file
 scripts/Install-Collector.ps1                download/launch Catalyst Collector, export guest target CSV
 scripts/Start-Lab.ps1  scripts/Stop-Lab.ps1  ordered start/stop of nested VMs
+scripts/Start-HotelTraffic.ps1               read-only app traffic (task ModernHotelTraffic) so dependency analysis maps every tier
 scripts/Register-ResourceProviders.ps1  scripts/register-resource-providers.sh   one-time provider registration
 ```
 

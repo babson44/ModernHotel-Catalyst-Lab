@@ -715,6 +715,13 @@ Lab status:  C:\Lab\LAB-STATUS.md      Logs: C:\Lab\logs      Key files: C:\Lab\
         if ($l.Args) { $s.Arguments = $l.Args }
         $s.Save()
     }
+    # Steady read-only traffic so Catalyst agentless dependency analysis sees web->svc->sql connections, not only java->pg.
+    try {
+        $traffic = Join-Path $LabRoot 'scripts\Start-HotelTraffic.ps1'
+        if (Test-Path $traffic) { & $traffic -Install | ForEach-Object { Write-LabLog $_ -Level OK } }
+        else { Write-LabLog "Traffic generator not found: $traffic" -Level WARN }
+    }
+    catch { $warn += 'traffic generator'; Write-LabLog "Traffic generator setup failed: $($_.Exception.Message)" -Level WARN }
     # Admins (not just SYSTEM) need to read status, logs and tools.
     icacls.exe $LabRoot /grant 'Administrators:(OI)(CI)F' | Out-Null
     if ($warn.Count -gt 0) { throw "Some tools could not be downloaded: $($warn -join ', ')" }

@@ -189,7 +189,16 @@ Catalyst's left menu is grouped **Discover / Decide / Plan / Execute / Manage**.
 
 📸 *Screenshot placeholder: dependency map showing hotel-web connected to hotel-sql (1433) and hotel-svc (80).*
 
-> Tip: generate traffic so dependencies show up – browse `http://hotel-web.modernhotel.lab/` and `http://hotel-java.modernhotel.lab:8080/loyalty/` from the host a few times.
+> **Why the map may show only hotel-java → hotel-pg at first.** The appliance doesn't watch traffic. Every **5 minutes** it lists the connections that are open *at that moment*, then uploads them every **6 hours**.
+> - Tomcat keeps its PostgreSQL connections open permanently, so java → pg shows up first.
+> - The Windows tiers only connect while someone uses the website.
+>
+> For that reason the host runs a small **read-only traffic generator**, scheduled task `ModernHotelTraffic` (`C:\Lab\scripts\Start-HotelTraffic.ps1`). It requests price quotes, the Rooms and Guests pages and the loyalty API every 30 seconds. It's installed automatically from **v0.1.7**; older labs can install it with [99 → Dependency map](99-troubleshooting.md#dependency-map-shows-only-hotel-java--hotel-pg).
+> - Allow **6–24 hours** after traffic starts.
+> - Set the map's time range to **Last 7 days**.
+> - hotel-files stays on its own. Nothing calls it except people opening the share, which is realistic.
+
+> **Action center → 60006 "Server reachable but access denied" on azmigrate-appliance:** expected and harmless. The appliance is a Hyper-V guest too, so it discovers itself, but the `winguests` credential (`labadmin`) isn't an admin on the appliance's own Windows. You never migrate the appliance, so ignore it. That's why the page reads "6 out of 7 servers".
 
 ## Expected result
 

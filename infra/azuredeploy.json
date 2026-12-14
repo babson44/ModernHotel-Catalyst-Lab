@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "7439272501150436849"
+      "templateHash": "4117393129275156063"
     },
     "name": "ModernHotel Catalyst Lab",
     "description": "Nested Hyper-V \"on-prem\" hotel estate for Azure Catalyst + GitHub Copilot modernization labs."
@@ -150,14 +150,14 @@
     },
     "appReleaseTag": {
       "type": "string",
-      "defaultValue": "v0.1.6",
+      "defaultValue": "v0.1.7",
       "metadata": {
         "description": "Release tag whose assets are installed into the nested guests."
       }
     },
     "_artifactsLocation": {
       "type": "string",
-      "defaultValue": "https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.6/",
+      "defaultValue": "https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.7/",
       "metadata": {
         "description": "Base URI of the repo content used to fetch scripts (must end with /). Pinned to a release tag by default."
       }
@@ -1641,7 +1641,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "6789238134412353348"
+              "templateHash": "16382821913051187852"
             }
           },
           "parameters": {
@@ -1726,7 +1726,8 @@
               "scripts/Register-ReplicationProvider.ps1",
               "scripts/Install-Collector.ps1",
               "scripts/Start-Lab.ps1",
-              "scripts/Stop-Lab.ps1"
+              "scripts/Stop-Lab.ps1",
+              "scripts/Start-HotelTraffic.ps1"
             ]
           },
           "resources": [
