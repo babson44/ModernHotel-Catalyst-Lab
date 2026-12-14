@@ -100,7 +100,13 @@ Optional: ask the Catalyst agent *"Why is everything in one wave and how do I re
 
 ### C. Split the hotel into the four lab waves
 
-Pick **one** option.
+Pick **one** option, and do it **before** you commit anything.
+
+> ⚠️ **Don't commit the default 1-wave plan first.** If you click **Review and commit waves** on the unsplit plan, `Wave1` (all 12 workloads) moves to **Execute → Waves** as *Pending configuration*. A workload can belong to **only one wave**, so after that:
+> - the wave plan can't change those workloads (*"Wave1 was already committed, so its workloads stayed where they were"*);
+> - **Create wave → From inventory → Add workloads** shows **no checkbox** next to any hotel workload. Only things not in a wave can be ticked, such as `azmigrate-appliance`.
+>
+> **Already did it? Undo it:** **Execute → Waves** → tick `Wave1` → **Delete wave** → confirm. Nothing has run yet, so nothing is lost. Then go to **Plan → Wave plan** → **Regenerate** → **Refresh**, and continue with option 1 or 2 below.
 
 #### Option 1: edit the wave plan (recommended, keeps Catalyst's risk analysis)
 
@@ -110,10 +116,12 @@ Pick **one** option.
 
 | Workloads (rows) | Wave name |
 |---|---|
-| hotel-files, hotel-pg and the PostgreSQL instance | `Wave0-FilesPG` |
-| hotel-sql, the SQL instance and `HotelDb` | `Wave1-SQLMI` |
-| hotel-web, hotel-svc, hotel-java and their web apps (*Default Web Site*, *loyalty*, …) | `Wave2-Modernize` |
-| anything left over | `Wave3-Rehost` |
+| `hotel-files` + `HotelDocs` (file share), `hotel-pg` + `hotel-pg:5432` (PostgreSQL) | `Wave0-FilesPG` |
+| `hotel-sql` + `MSSQLSERVER` (SQL instance) | `Wave1-SQLMI` |
+| `hotel-web` + `Default Web Site`, `hotel-svc` + `Default Web Site`, `hotel-java` + `loyalty` | `Wave2-Modernize` |
+| anything left over (e.g. `hotel-legacy-phys` once discovered in [06b](06b-agent-based-physical.md)) | `Wave3-Rehost` |
+
+These 12 rows are the 6 servers plus their 6 child workloads: 1 file share, 1 PostgreSQL instance, 1 SQL instance and 3 web apps.
 
 **C3.** Save it **as CSV**. Back in **Configure waves** → **File source** → pick the file → **Validate file**. Keep the pane open until validation finishes. If it fails, download the error file, fix the CSV, and validate again.
 
@@ -123,13 +131,15 @@ Pick **one** option.
 
 > ⚠️ **Regenerate** throws away imported edits. Do **Download** first if you want to keep them.
 
-#### Option 2: build the four waves by hand (Execute → Waves → Create wave)
+#### Option 2: build the four waves by hand (Execute → Waves → Create wave → From inventory)
 
 Use this if you don't want a CSV round trip. You lose the wave plan's risk report.
 
-1. **Execute → Waves → Create wave**. Name `Wave0-FilesPG`, pick a start date.
+1. **Execute → Waves → Create wave ▾ → From inventory**. (*From wave plan* just commits proposed waves, which is the same as §D.) Name `Wave0-FilesPG`, pick a start date.
 2. Click **Add workloads**, **not** *Add applications*. *Add applications* puts all 12 hotel workloads in this one wave, which is what the screen shows as *"1 applications (with 12 workloads) selected"*. If you already added the application, click the 🗑️ next to *1 application(s) selected* first.
-3. Tick hotel-files, hotel-pg and the PostgreSQL instance → **Add workloads** → **Create wave**.
+3. On **Select workloads**, tick `hotel-files`, `HotelDocs`, `hotel-pg` and `hotel-pg:5432` → **Add workloads** → **Create wave**.
+   - Rows without a checkbox are **already in another wave**. Delete that wave first, as described in the warning above.
+   - Don't add `azmigrate-appliance`. It's the Catalyst appliance itself, not a hotel workload.
 4. Repeat for `Wave1-SQLMI`, `Wave2-Modernize` and `Wave3-Rehost` with the workloads in the table above. A workload can only be in one wave.
 
 Manually created waves skip §D: they appear directly under **Execute → Waves**.
