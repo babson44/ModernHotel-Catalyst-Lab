@@ -286,7 +286,8 @@ The `*` makes Windows ask for the password, so it never appears on screen.
 |---|---|
 | Open the server | Hyper-V Manager → double-click **azmigrate-appliance** |
 | First time | Accept the licence terms and set the local **Administrator** password (use the lab password to keep it simple). See [02](02-discover-appliance.md) |
-| Config manager | **https://azmigrate-appliance:44368** (or `https://192.168.10.20:44368`) from the host. Accept the certificate warning. It's also on the appliance's own desktop |
+| Config manager | **https://192.168.10.20:44368** (or `https://azmigrate-appliance:44368`) from the host. Accept the certificate warning. Windows sign-in box: **`192.168.10.20\Administrator`** + the appliance password. It's also on the appliance's own desktop. Not `mhcathvapp`: that's only its name in Azure |
+| Buttons greyed out later | The appliance's Azure sign-in expired. Section 1 → **Login** again |
 
 ### E8. Reporting site – `hotel-legacy-phys` (the "physical" server, for agent-based migration)
 

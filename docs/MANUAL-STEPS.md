@@ -13,7 +13,7 @@ Password everywhere: `labadmin` + the deployment password (Key Vault secret **`l
 | 3 | Deploy the lab and wait for `Finalize` | Deploy button / `azd up`; `C:\Lab\LAB-STATUS.md` | [01](01-deploy.md) | ☐ |
 | 4 | Generate the **project key** (Hyper-V appliance) | Catalyst → Discover → Yes, with Hyper-V | [02 §A](02-discover-appliance.md#a-generate-the-project-key-azure-portal) | ☐ |
 | 5 | Appliance **OOBE**: licence + Administrator password | Hyper-V Manager on host → `azmigrate-appliance` | [02 §B](02-discover-appliance.md#b-finish-the-appliance-oobe) | ☐ |
-| 6 | Paste project key + **device-code sign-in** | `https://192.168.10.20:44368` | [02 §C](02-discover-appliance.md#c-register-the-appliance) | ☐ |
+| 6 | Paste project key + **device-code sign-in** | `https://192.168.10.20:44368` (sign in as `192.168.10.20\Administrator`) | [02 §C](02-discover-appliance.md#c-register-the-appliance) | ☐ |
 | 7 | Add Hyper-V host **192.168.10.1** credentials | Appliance config manager | [02 §D](02-discover-appliance.md#d-add-the-hyper-v-host) | ☐ |
 | 8 | Add guest credentials (`winguests`, `linuxguests`, `pgauth` = `catalyst_discovery`) + start discovery | Appliance config manager | [02 §E](02-discover-appliance.md#e-add-guest-credentials-software-inventory-sql-web-apps-dependencies) | ☐ |
 | 9 | Create the **application** `GrandAzureHotel`, one **assessment** and the **business case** | Discover → Applications · Plan → Assessments · Decide → Business case | [04](04-assess-business-case.md) | ☐ |

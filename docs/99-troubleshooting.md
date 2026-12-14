@@ -137,6 +137,16 @@ Test-WSMan 192.168.10.1
 ```
 Credentials: `HV-HOST01\labadmin` (or `.\labadmin`). The account must be local admin on the host (it is).
 
+## Appliance config manager won't open or is read-only
+
+| What you see | Why | Fix |
+|---|---|---|
+| `https://mhcathvapp:44368` → *DNS_PROBE_FINISHED_NXDOMAIN* | `mhcathvapp` is the appliance's name **in Azure**, not on the lab network | Use **`https://192.168.10.20:44368`** (or `https://azmigrate-appliance:44368`) |
+| Certificate warning | The appliance uses a self-signed certificate | **Advanced → Continue** |
+| Windows box *Sign in to access this site* | The page is protected by the appliance's own Windows account | User **`192.168.10.20\Administrator`**, password = the one you set at the appliance's first start ([02 §B](02-discover-appliance.md#b-finish-the-appliance-oobe); the docs suggest the lab password). `labadmin` doesn't exist on the appliance |
+| **Add credentials** greyed out, *"The Azure user account was logged out"*, discovery-source table says *"Either the Azure login has expired…"* | The appliance's Azure sign-in expired. Discovery is still running | Section 1 → **Login** → device-code sign-in with your Azure account. The buttons come back |
+| Sign-in box keeps rejecting the password | Wrong appliance password | Hyper-V Manager on the host → double-click **azmigrate-appliance** and try the password on its console. The config manager is also open on its desktop |
+
 ## Appliance name rejected: "must be between 3-14 characters"
 
 Use a short name such as **`mhcathvapp`** (10 characters). Older docs said `mhcat-hv-appliance`, which is 18 characters and too long.
@@ -227,10 +237,48 @@ Stop or remove the generator (for example, before a migration cutover test): `St
 **Why:** Catalyst discovers PostgreSQL **only** with a PostgreSQL credential on the appliance. Linux SSH credentials aren't enough. The account needs `CONNECT`, `pg_read_all_settings`, `pg_read_all_stats`/`pg_monitor` and `USAGE` on schemas.
 
 **Fix:**
-1. Labs deployed with **v0.1.6+** already have the read-only role `catalyst_discovery`, with the lab password. Older labs: run the one-time SQL in [02 §E](02-discover-appliance.md#one-time-fix-for-labs-deployed-before-v016-creates-catalyst_discovery).
-2. On the appliance (`https://192.168.10.20:44368`) → Step 3 → **Add credentials** → type **PostgreSQL**, friendly name `pgauth`, user `catalyst_discovery`, lab password.
-3. Check reachability from the appliance (PowerShell on `mhcathvapp`): `Test-NetConnection 192.168.10.15 -Port 5432` should return `TcpTestSucceeded : True`. The lab already allows `192.168.10.0/24` in `pg_hba.conf` and listens on all addresses.
+1. Labs deployed with **v0.1.6+** already have the read-only role `catalyst_discovery`, with the lab password. Older labs: create it once (below).
+2. On the appliance (`https://192.168.10.20:44368`, sign in as `192.168.10.20\Administrator`) → section 2, Step 3 → **Add credentials** → type **PostgreSQL Server**, friendly name `pgauth`, user `catalyst_discovery`, lab password → **Save**. Greyed out? Click **Login** in section 1 first.
+3. Check reachability from the appliance (PowerShell on the appliance's desktop): `Test-NetConnection 192.168.10.15 -Port 5432` should return `TcpTestSucceeded : True`. The lab already allows `192.168.10.0/24` in `pg_hba.conf` and listens on all addresses.
 4. Wait for the next discovery cycle (PostgreSQL configuration is refreshed about every 24 h; the first result usually appears within a few hours).
+
+### One-time fix for labs deployed before v0.1.6 (creates `catalyst_discovery`)
+
+Run this on **HV-HOST01** (Bastion → PowerShell). It connects to hotel-pg over SSH and creates a **read-only** PostgreSQL login that can only read settings and statistics. It can't read or change hotel data.
+
+```powershell
+ssh labadmin@192.168.10.15
+```
+
+Type the lab password if asked. First check whether the role already exists (no output = it doesn't):
+
+```bash
+cd /tmp
+sudo -u postgres psql -tAc "SELECT rolname FROM pg_roles WHERE rolname='catalyst_discovery'"
+```
+
+> `cd /tmp` avoids a harmless *could not change directory to "/home/labadmin"* warning. If you copy the command by hand, keep the closing `"`. Without it bash waits at a `>` prompt; press **Ctrl+C** and paste again.
+
+If there was no output, open `psql`:
+
+```bash
+sudo -u postgres psql
+```
+
+The prompt changes to `postgres=#`. Paste this, **replacing `<lab password>`** with your lab password (keep the single quotes):
+
+```sql
+CREATE ROLE catalyst_discovery LOGIN PASSWORD '<lab password>';
+GRANT pg_read_all_settings, pg_read_all_stats, pg_monitor TO catalyst_discovery;
+GRANT CONNECT ON DATABASE postgres, loyalty TO catalyst_discovery;
+\c loyalty
+GRANT USAGE ON SCHEMA public TO catalyst_discovery;
+\q
+```
+
+Run the check command again: it should print `catalyst_discovery`. Type `exit` to leave hotel-pg, then add `pgauth` on the appliance (step 2 above).
+
+> If your password contains a single quote `'`, type it twice inside the quotes (e.g. `Pa''ss`).
 
 ## Replication provider registration errors
 

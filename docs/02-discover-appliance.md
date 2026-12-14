@@ -27,10 +27,12 @@
 | Item | Value |
 |---|---|
 | Appliance VM (on host) | `azmigrate-appliance`, IP **192.168.10.20** (DHCP reservation) |
-| Appliance config manager | `https://192.168.10.20:44368` |
+| Appliance config manager | `https://192.168.10.20:44368` (or `https://azmigrate-appliance:44368`) from the host. Windows sign-in box: **`192.168.10.20\Administrator`** + the appliance password you set in [§B](#b-finish-the-appliance-oobe) |
+| Appliance name in Azure | **`mhcathvapp`** (you type it in §A3). It's only a label in the Catalyst project, **not** a network name, so `https://mhcathvapp:44368` won't open |
 | Hyper-V host (discovery source) | **192.168.10.1** (`HV-HOST01`), WinRM 5985/5986 |
 | Windows guests | hotel-web .11, hotel-svc .12, hotel-sql .13, hotel-files .16 – WinRM 5985 |
 | Linux guests | hotel-java .14, hotel-pg .15 – SSH 22, `labadmin` has sudo NOPASSWD |
+| PostgreSQL discovery login | `catalyst_discovery` + the lab password. **Created automatically** on hotel-pg by the deployment (read-only) |
 
 Appliance spec (Learn): 8 vCPU, 16 GB RAM (lab gives 32 GB), 80 GB disk, WS2022 eval VHD (licence 180 days).
 
@@ -106,7 +108,10 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 1. Bastion into `vm-<prefix>-hv` as `labadmin`.
 2. Open **Hyper-V Manager** → `azmigrate-appliance` → **Connect**.
 3. Accept the licence terms and set the local **Administrator** password (use the lab password to keep it simple). Sign in.
-4. The config manager opens automatically in Edge on the appliance. You can also use it from the host: `https://192.168.10.20:44368` (accept the self-signed certificate). When Windows asks you to *Sign in to access this site*, enter the **appliance's** local account, not `labadmin`: user `<appliance-computer-name>\Administrator` (for example `WIN-HE83BBJQC69\Administrator`, or `192.168.10.20\Administrator`), plus the password you set in step 3.
+4. The config manager opens automatically in Edge on the appliance's own desktop. It's easier to use it **from the host** (copy/paste works there):
+   - Open Edge on the host → `https://192.168.10.20:44368` → **Advanced → Continue** past the certificate warning (the appliance uses a self-signed certificate).
+   - A Windows **Sign in to access this site** box appears. User **`192.168.10.20\Administrator`**, password = the one you set in step 3. `labadmin` doesn't work here: that account doesn't exist on the appliance.
+   - Don't use `https://mhcathvapp:44368`. `mhcathvapp` is the appliance's name in Azure, not a name the lab network knows (you'd get *DNS_PROBE_FINISHED_NXDOMAIN*).
 
 ### C. Register the appliance
 
@@ -114,6 +119,13 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 2. Paste the **project key** → **Verify**.
 3. **Login** → a device code appears → open `https://microsoft.com/devicelogin` (on the appliance or your laptop) → sign in with your Azure account.
 4. Wait for *Appliance has been successfully registered*.
+
+> **This Azure sign-in expires after a while.** Discovery keeps running in the background, but when you come back to the appliance later you'll see:
+> - section 1: *"The Azure user account was logged out. Please login again to proceed."*
+> - every **Add credentials** button greyed out
+> - the discovery-source table saying *"Either the Azure login has expired…"*
+>
+> Click **Login** in section 1 again (same device-code sign-in) and everything is editable again. Nothing is lost.
 
 ### D. Add the Hyper-V host
 
@@ -125,55 +137,27 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 
 ### E. Add guest credentials (software inventory, SQL, web apps, dependencies)
 
-1. **Step 3: Provide server credentials** → keep *Guest discovery* / *dependency analysis* toggles **On**.
-2. **Add credentials**:
+1. **Step 3: Provide server credentials** → keep *Guest discovery is enabled by default* **On**.
+2. **Add all three credentials below before you click Start discovery.** For each row: **Add credentials** → choose the *Credentials type* → type the friendly name, username and password → **Save**.
 
 | Friendly name | Credentials type | Username | Password | Add it? |
 |---|---|---|---|---|
 | `winguests` | Windows (Non-domain) | `labadmin` | **the lab password**, the same one you use for Bastion and the host | ✅ **Yes**. It covers hotel-web, hotel-svc, hotel-sql and hotel-files. It also covers **SQL Server** discovery: `labadmin` is a local admin, and local admins are SQL `sysadmin` on hotel-sql. |
 | `linuxguests` | Linux (Non-domain) | `labadmin` | **the lab password** (same) | ✅ **Yes**. It covers hotel-java and hotel-pg (`labadmin` has sudo NOPASSWD). |
+| `pgauth` | PostgreSQL Server | `catalyst_discovery` | **the lab password** (same) | ✅ **Yes**. The deployment already created this **read-only** login on hotel-pg for you. Without this credential, PostgreSQL never shows up under **Databases**, Action center shows **91106**, and the PostgreSQL assessment in [04](04-assess-business-case.md) / [11](11-postgres-assessment.md) has nothing to assess. |
 | `sqlauth` | SQL Server authentication | – | – | ⏭️ **Skip**. Not needed, because `winguests` already gives Windows auth to SQL. (`sa` is disabled, and `hotel_app` lacks server-level rights.) |
-| `pgauth` | PostgreSQL (preview) | `catalyst_discovery` | **the lab password** (same) | ✅ **Yes**. Without it, PostgreSQL never shows up under **Databases** and the PostgreSQL assessment in [04](04-assess-business-case.md) / [11](11-postgres-assessment.md) has nothing to assess. Labs deployed with **v0.1.6 or later** create this read-only role automatically. **Older labs:** run the one-time fix below first. |
 
-> The lab password is the one you typed in the **Deploy to Azure** form. Forgot it? It's stored in the lab Key Vault `kv-<prefix>-…` as secret **`lab-admin-password`**. Every `labadmin` account uses it: the host, the 6 guest VMs and `hotel-legacy-phys`.
+> The lab password is the one you typed in the **Deploy to Azure** form. Forgot it? It's stored in the lab Key Vault `kv-<prefix>-…` as secret **`lab-admin-password`**. Every `labadmin` account uses it: the host, the 6 guest VMs and `hotel-legacy-phys`. The `catalyst_discovery` PostgreSQL login uses it too.
 
-3. **Start discovery**.
+The *Status* column shows **Not applicable** for these non-domain credentials. That's normal: the appliance only checks them when it connects to each server.
 
-> **Already started discovery without `pgauth`?** No problem. Go back to the appliance page (`https://192.168.10.20:44368`), select **Add credentials** in Step 3, add `pgauth` as above, and save. If **Add credentials** is greyed out, your Azure sign-in on the appliance has expired ("The Azure user account was logged out"): scroll up to section 1, click **Login**, finish the device-code sign-in, and the button becomes active. The appliance uses new credentials on its next cycle; you don't need to restart discovery.
+3. **Start discovery** (bottom right of the page).
 
-#### One-time fix for labs deployed before v0.1.6 (creates `catalyst_discovery`)
+#### Adding or changing a credential later
 
-Your lab is older than v0.1.6 if `pgauth` validation fails with *password authentication failed* or *role "catalyst_discovery" does not exist*.
+You don't need to restart discovery. Open `https://192.168.10.20:44368` on the host, sign in as `192.168.10.20\Administrator`, and if **Add credentials** is greyed out, click **Login** in section 1 first (see the note in [§C](#c-register-the-appliance)). Add or edit the credential and **Save**; the appliance uses it on its next cycle.
 
-Run this on **HV-HOST01** (Bastion → PowerShell). It connects to hotel-pg over SSH and creates a **read-only** PostgreSQL login that can only read settings and statistics. It can't read or change hotel data.
-
-```powershell
-ssh labadmin@192.168.10.15
-```
-
-Type the lab password if asked, then paste:
-
-```bash
-cd /tmp
-sudo -u postgres psql
-```
-
-> `cd /tmp` avoids a harmless *could not change directory to "/home/labadmin"* warning. To check whether the role already exists, run `sudo -u postgres psql -tAc "SELECT rolname FROM pg_roles WHERE rolname='catalyst_discovery'"`. No output means it doesn't exist yet.
-
-Inside `psql` (the prompt changes to `postgres=#`), paste this. **Replace `<lab password>`** with your lab password and keep the single quotes:
-
-```sql
-CREATE ROLE catalyst_discovery LOGIN PASSWORD '<lab password>';
-GRANT pg_read_all_settings, pg_read_all_stats, pg_monitor TO catalyst_discovery;
-GRANT CONNECT ON DATABASE postgres, loyalty TO catalyst_discovery;
-\c loyalty
-GRANT USAGE ON SCHEMA public TO catalyst_discovery;
-\q
-```
-
-Type `exit` to leave hotel-pg. Then add `pgauth` on the appliance as described above.
-
-> If your password contains a single quote `'`, type it twice inside the quotes (e.g. `Pa''ss`).
+> **Lab deployed before v0.1.6?** It doesn't have the `catalyst_discovery` login yet, so `pgauth` fails with *password authentication failed* or *role "catalyst_discovery" does not exist*. Create it once with [99 → PostgreSQL not discovered](99-troubleshooting.md#postgresql-not-discovered-by-the-appliance), then add `pgauth`.
 
 ### F. Verify in the portal
 
@@ -200,6 +184,8 @@ Catalyst's left menu is grouped **Discover / Decide / Plan / Execute / Manage**.
 > - Allow **6–24 hours** after traffic starts.
 > - Set the map's time range to **Last 7 days**.
 > - hotel-files stays on its own. Nothing calls it except people opening the share, which is realistic.
+
+> **Action center → 91106 on hotel-pg (*Null or Empty credentials list received*):** the `pgauth` credential is missing. Add it as in [§E](#adding-or-changing-a-credential-later).
 
 > **Action center → 60006 "Server reachable but access denied" on azmigrate-appliance:** expected and harmless. The appliance is a Hyper-V guest too, so it discovers itself, but the `winguests` credential (`labadmin`) isn't an admin on the appliance's own Windows. You never migrate the appliance, so ignore it. That's why the page reads "6 out of 7 servers".
 
