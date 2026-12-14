@@ -33,6 +33,8 @@ Execution is **forward-only**:
 - **Retry** re-runs only the failed steps;
 - nothing rolls back. Your rollback is the on-prem server, which keeps running until you sign the wave off.
 
+![The four migration waves at a glance](images/wave-plan.png)
+
 ## Before the first wave (once)
 
 | # | What | How |

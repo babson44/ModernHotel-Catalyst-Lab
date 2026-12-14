@@ -27,6 +27,10 @@ and its apps don't end up split across the on-prem link), start with the **lowes
 cutover per wave**, and keep the on-prem servers as the rollback until the wave is signed off. The lab uses
 **app-centric waves**, built from the dependency map you saw in [02](02-discover-appliance.md):
 
+![The four migration waves: what moves, how it moves, who moves it, and the command that creates each wave's Azure targets](images/wave-plan.png)
+
+<details><summary>Same waves as a simple text diagram</summary>
+
 ```mermaid
 flowchart LR
   subgraph W0["Wave 0 – Pilot"]
@@ -50,6 +54,8 @@ flowchart LR
   SVC -. 1433 .-> S
   WEB -. 1433 .-> S
 ```
+
+</details>
 
 | Wave | Workloads | Why together / why this order | Who does the move | Azure targets |
 |---|---|---|---|---|

@@ -24,6 +24,10 @@ A Windows Server 2022 Azure VM runs **nested Hyper-V**. Inside it, a data-driven
 
 ![Inside the nested Hyper-V host: host services, LabNAT switch, web/app/data tiers, Catalyst appliance and the Azure target for each server](docs/images/architecture-onprem.png)
 
+**3. How it moves to Azure**: four app-centric migration waves, what each one moves, who moves it (Catalyst or you with GitHub Copilot) and the command that creates its targets ([05](docs/05-wave-planning.md), [05b](docs/05b-execute-waves.md)):
+
+![Migration waves: Wave 0 files to Azure Files, Wave 1 loyalty app and PostgreSQL to Container Apps and Flexible Server, Wave 2 web, WCF and SQL to App Service, AKS and SQL MI, Wave 3 rehost to Azure VM](docs/images/wave-plan.png)
+
 <details><summary>Text version (Mermaid)</summary>
 
 ```mermaid
