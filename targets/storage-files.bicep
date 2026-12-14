@@ -11,6 +11,19 @@ param allowSharedKeyAccess bool = true
 @minValue(100)
 param shareQuotaGiB int = 100
 param tags object = {}
+@description('Region for the Storage Mover resource. Empty = the resource group region if Storage Mover supports it, otherwise eastus2. The storage account always uses `location`.')
+param storageMoverLocation string = ''
+
+// Regions where Microsoft.StorageMover is available (from `az provider show -n Microsoft.StorageMover`; extend as new regions appear).
+var moverRegions = [
+  'eastus'
+  'eastus2'
+  'westcentralus'
+  'westus3'
+  'swedencentral'
+  'northeurope'
+]
+var moverLocation = !empty(storageMoverLocation) ? storageMoverLocation : (contains(moverRegions, toLower(location)) ? location : 'eastus2')
 
 var storageName = toLower('st${namePrefix}files${take(uniqueString(resourceGroup().id), 6)}')
 
@@ -54,7 +67,7 @@ resource share 'Microsoft.Storage/storageAccounts/fileServices/shares@2023-05-01
 
 resource mover 'Microsoft.StorageMover/storageMovers@2024-07-01' = {
   name: 'smover-${namePrefix}'
-  location: location
+  location: moverLocation
   tags: tags
   properties: {
     description: 'ModernHotel lab: hotel-files SMB share to Azure Files'
@@ -72,3 +85,6 @@ resource moverProject 'Microsoft.StorageMover/storageMovers/projects@2024-07-01'
 output storageAccountName string = storage.name
 output fileShareName string = share.name
 output storageMoverName string = mover.name
+output storageMoverId string = mover.id
+output storageMoverLocation string = mover.location
+output storageAccountId string = storage.id

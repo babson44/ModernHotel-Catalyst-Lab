@@ -21,6 +21,11 @@ resource lzVnet 'Microsoft.Network/virtualNetworks@2024-05-01' existing = {
   name: 'vnet-lz-${namePrefix}'
 }
 
+resource aksSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' existing = {
+  parent: lzVnet
+  name: 'snet-aks'
+}
+
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
   name: 'log-${namePrefix}'
 }
@@ -62,7 +67,7 @@ resource aks 'Microsoft.ContainerService/managedClusters@2024-05-01' = {
         osType: 'Linux'
         osSKU: 'AzureLinux'
         type: 'VirtualMachineScaleSets'
-        vnetSubnetID: '${lzVnet.id}/subnets/snet-aks'
+        vnetSubnetID: aksSubnet.id
       }
     ]
     networkProfile: {
@@ -96,6 +101,17 @@ resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!emp
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')
     principalId: aks.properties.identityProfile.kubeletidentity.objectId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// Network Contributor on snet-aks so the cluster can create internal load balancers there
+resource subnetNetContrib 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(aksSubnet.id, aks.name, 'netcontrib')
+  scope: aksSubnet
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4d97b98b-1d4f-4787-a291-c67834d212e7')
+    principalId: aks.identity.principalId
     principalType: 'ServicePrincipal'
   }
 }

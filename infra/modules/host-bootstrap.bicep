@@ -39,6 +39,7 @@ var scriptFiles = [
   'scripts/host/Initialize-LabHost.ps1'
   'scripts/host/LabCommon.psm1'
   'scripts/host/LabManifest.psd1'
+  'scripts/host/New-StorageMoverAgent.ps1'
   'scripts/guests/windows/Initialize-Guest.ps1'
   'scripts/guests/windows/Install-HotelWeb.ps1'
   'scripts/guests/windows/Install-HotelSvc.ps1'

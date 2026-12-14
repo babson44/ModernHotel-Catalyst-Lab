@@ -686,6 +686,13 @@ function Invoke-PhaseTools {
         }
     }
     catch { $warn += 'gh'; Write-LabLog "gh CLI install failed: $($_.Exception.Message)" -Level WARN }
+    # Azure Storage Mover agent image (~1.8 GB) so wave 0 can create the agent VM without waiting for a download.
+    try {
+        $sma = Join-Path $LabRoot 'scripts\New-StorageMoverAgent.ps1'
+        if (Test-Path $sma) { & $sma -DownloadOnly | ForEach-Object { Write-LabLog $_ } }
+        else { Write-LabLog "Storage Mover agent script not found: $sma" -Level WARN }
+    }
+    catch { $warn += 'StorageMoverAgent'; Write-LabLog "Storage Mover agent image download failed: $($_.Exception.Message)" -Level WARN }
 
     @"
 ModernHotel Catalyst Lab - tools (pre-downloaded by the bootstrap)
@@ -695,6 +702,8 @@ AzureSiteRecoveryProvider.exe      Hyper-V replication provider. Install with ..
 AzureMigrateCollector.zip          Azure Catalyst Collector (offline discovery). ..\scripts\Install-Collector.ps1 (docs/03-discover-collector.md)
 AzureMigrateInstaller-Script.zip   Appliance installer script (alternative to the pre-imported appliance VM).
 AzureMigrateInstaller-Physical.zip Physical-server appliance installer script (docs/06b-agent-based-physical.md).
+StorageMoverAgent-HyperV.vhdx.zip  Azure Storage Mover agent image (wave 0, HotelDocs -> Azure Files). Create the agent VM with
+                                   ..\scripts\New-StorageMoverAgent.ps1 (or scripts/Deploy-WaveTargets.ps1 -Wave 0 from your PC).
 GitHub CLI                         Installed system-wide (gh).
 
 Lab status:  C:\Lab\LAB-STATUS.md      Logs: C:\Lab\logs      Key files: C:\Lab\keys

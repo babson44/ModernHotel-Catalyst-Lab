@@ -12,12 +12,28 @@ existing `vnet-lz-<prefix>` / `log-<prefix>` resources by `namePrefix` (default 
 | `appservice.bicep` | App Service plan (P0v3 **or** Managed Instance P1v4) + web app + App Insights | 08 | ~$75–$300/mo |
 | `sqlmi.bicep` | SQL Managed Instance GP Gen5 4 vCore, **Entra-only auth**, in `snet-sqlmi` | 07 | ~$750/mo (first deploy 30–60+ min) |
 | `postgres-flex.bicep` | PostgreSQL flexible server B1ms + private endpoint + private DNS | 11 | ~$15/mo |
-| `storage-files.bicep` | Storage account + `hoteldocs` share + Storage Mover + project | 12 | ~$10/mo |
+| `storage-files.bicep` | Storage account + `hoteldocs` share + Storage Mover + project (mover falls back to **eastus2** if your region lacks Storage Mover; override with `storageMoverLocation`) | 12 | ~$10/mo |
+| `migration-vault.bicep` | Public, RBAC-only Key Vault for migration credentials (SMB, PostgreSQL admin). The lab Key Vault is private, so Catalyst/Storage Mover can't read it | 05b, 11, 12 | ~$0 |
+| `sql-migration.bicep` | Backup storage account + `hoteldb-backups` container + Database Migration Service (SQL MI offline migration) | 07 | ~$0 + storage |
 | `replication-appliance.bicep` | WS2022 VM (8 vCPU, 620 GB cache disk) in on-prem `snet-replication` | 06b | ~$280/mo 24x7 |
 
 > Costs are indicative pay-as-you-go estimates for US regions. Delete targets as soon as you finish a module.
 
-## Commands
+## One command per wave (recommended)
+
+`scripts/Deploy-WaveTargets.ps1` deploys exactly the targets a wave needs, sets the roles Catalyst wave execution needs, and prints the values for **Configure parameters**. It shows the cost and asks before creating anything.
+
+```powershell
+./scripts/Deploy-WaveTargets.ps1 -Wave 0 -ResourceGroup <rg>    # Azure Files + Storage Mover + agent VM + migration vault
+./scripts/Deploy-WaveTargets.ps1 -Wave 1 -ResourceGroup <rg>    # ACR + Container Apps + PostgreSQL flexible server
+./scripts/Deploy-WaveTargets.ps1 -Wave 2 -ResourceGroup <rg>    # SQL MI + DMS + backup storage + AKS + App Service
+./scripts/Deploy-WaveTargets.ps1 -Wave 3 -ResourceGroup <rg>    # Replication appliance (agent-based rehost)
+./scripts/Deploy-WaveTargets.ps1 -Wave 2 -ResourceGroup <rg> -Remove   # tear a wave down (-Wave All removes everything)
+```
+
+See [docs/05b-execute-waves.md](../docs/05b-execute-waves.md).
+
+## Commands (one module at a time)
 
 ```bash
 RG=rg-mhcat-lab          # your lab resource group

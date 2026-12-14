@@ -18,6 +18,7 @@ param planMode string = 'Standard'
 @allowed([
   'v4.0'
   'v8.0'
+  'v10.0'
 ])
 param netFrameworkVersion string = 'v4.0'
 param tags object = {}
