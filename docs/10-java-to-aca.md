@@ -75,6 +75,36 @@ Verify: `https://<fqdn>/loyalty/api/members` returns the 15 members (same emails
 
 📸 *Screenshot placeholder: Container App overview (Running) and JSON list of loyalty members.*
 
+## Shortcut (no code changes)
+
+> **This is lift-and-containerize, not modernization.** The shortcut runs the **unchanged** Java 8 `loyalty.war` on Tomcat 9 in a container and signs in to PostgreSQL with a password. The real modernization is steps A–D above: Java 21, Spring Boot 3 and passwordless (Entra) sign-in. Use the shortcut to see the app on Container Apps quickly or when time is short.
+
+**Before you start**
+
+- Wave 1 targets exist: `./scripts/Deploy-WaveTargets.ps1 -ResourceGroup <rg> -Wave 1` (ACR, Container Apps environment, PostgreSQL flexible server, migration Key Vault).
+- PostgreSQL **password sign-in is on**. Wave 1 does this by default and stores the admin password as secret `pg-admin-password` in the migration Key Vault (`kv<prefix>mig...`). If you deployed `targets/postgres-flex.bicep` yourself in Entra-only mode, redeploy it with `enablePasswordAuth=true` and store the password in that secret.
+- Azure CLI signed in (`az login`) and Owner (or User Access Administrator) on the resource group, so the script can grant roles.
+
+```powershell
+.\scripts\Deploy-ModernApps.ps1 -ResourceGroup <rg> -App loyalty
+```
+
+What the script does (safe to re-run):
+
+1. Builds the image `loyalty-legacy` in ACR from [app/legacy-java/Dockerfile.aca](../app/legacy-java/Dockerfile.aca): Maven builds the unchanged source, then the WAR runs on `tomcat:9.0-jdk8-temurin`. No Docker needed on your machine.
+2. Gives the environment's identity `id-<prefix>-loyalty` **AcrPull** and **Key Vault Secrets User**.
+3. Creates (or updates) the Container App **`loyalty-legacy`** with external HTTPS ingress. The password is a **Key Vault reference**: Container Apps reads it with the managed identity, and the script never sees it.
+4. Points Spring at `jdbc:postgresql://<pg-name>.postgres.database.azure.com:5432/loyalty?sslmode=require`. On start-up the app creates its tables and the 15 sample members if they are missing (the SQL script only creates what is missing, so data you migrated in [11](11-postgres-assessment.md) is kept).
+5. Waits for `/loyalty/actuator/health` and prints the URL.
+
+Verify: `https://<fqdn>/loyalty/api/members` returns the 15 members. The Copilot path in step D deploys a separate app named `loyalty`, so you can compare both side by side.
+
+If the app logs `permission denied for schema public`, run as the PostgreSQL Entra admin, in database `loyalty`: `GRANT ALL ON SCHEMA public TO pgadmin;`
+
+**What it proves:** the legacy app runs unchanged on Container Apps against Azure Database for PostgreSQL, with images from ACR and the password kept in Key Vault.
+
+**What it skips:** the Java 21 / Spring Boot 3 upgrade, passwordless database sign-in and the Copilot assessment. It stays on Java 8, which is out of mainstream support – treat it as a stepping stone.
+
 ## Cleanup / cost
 
 Container Apps scale to zero on the Consumption profile; delete the environment when done.

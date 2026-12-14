@@ -85,6 +85,39 @@ For apps that can't be rewritten (COM, registry, MSI, drive mappings):
 
 Limits: Windows only, **Pv4/Pmv4 only**, no domain join/Kerberos, web apps only.
 
+## Shortcut (no code changes)
+
+Don't want to run the Copilot upgrade yourself? Deploy the ready-made .NET 10 front end from `app/modern` with one command. It is the same result the Copilot path aims for, already done for you.
+
+**Before you start**
+
+- Wave 2 targets exist: `./scripts/Deploy-WaveTargets.ps1 -ResourceGroup <rg> -Wave 2` (or `targets/appservice.bicep`, `targets/aks.bicep`, `targets/sqlmi.bicep`, `targets/acr.bicep`).
+- The modern API is already running on AKS – see the shortcut in [09](09-wcf-to-aks.md#shortcut-no-code-changes). The web app is only a front end; all data comes from the API.
+- Azure CLI signed in (`az login`). The .NET 10 SDK is optional (see `-UseRelease` below).
+
+```powershell
+.\scripts\Deploy-ModernApps.ps1 -ResourceGroup <rg> -App web
+# or both in one go (API first, then web):
+.\scripts\Deploy-ModernApps.ps1 -ResourceGroup <rg> -App all
+```
+
+What the script does (safe to re-run):
+
+1. Finds the web app `app-<prefix>-web-...` and switches its runtime to **.NET 10** (`az webapp config set --net-framework-version v10.0`). The bicep creates it for .NET Framework 4.8.
+2. Sets `HotelApi__BaseUrl` to the API's internal load-balancer address, for example `http://10.x.x.x/`. The web app reaches that private IP through its VNet integration (`snet-appsvc-integration`).
+3. Builds `ModernHotel.Web` with `dotnet publish` and zip-deploys it (`az webapp deploy --type zip`, signed in with Entra – basic auth stays off).
+4. Waits for `https://<app>.azurewebsites.net/health` and prints the URL.
+
+| Option | Use it when |
+|---|---|
+| `-UseRelease` | You have no .NET 10 SDK: the script downloads `modern-hotel-web.zip` from the latest GitHub release instead. |
+| `-ApiBaseUrl http://<address>/` | The API runs somewhere else. |
+| `-Subscription <id>` / `-NamePrefix <prefix>` | You used a different subscription or prefix for the targets. |
+
+**What it proves:** the modernized front end runs on App Service (.NET 10), talks privately to the containerized API, and no password is stored anywhere.
+
+**What it skips:** the Copilot assessment, the upgrade plan and the code changes (steps A–E). The App Service **Managed Instance** plan (step F) has no VNet integration, so it cannot reach the private API – keep `appservice.bicep` in its default `planMode=Standard` (Premium v3) for the shortcut.
+
 ## Cleanup / cost
 
 Delete the App Service plan (Pv4 Managed Instance plans are relatively expensive) – `az appservice plan delete`.

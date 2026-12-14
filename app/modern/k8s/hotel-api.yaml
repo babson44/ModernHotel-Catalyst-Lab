@@ -1,0 +1,108 @@
+# ModernHotel.API on AKS (replaces the WCF hotel-svc). Used by scripts/Deploy-ModernApps.ps1 -App api.
+#
+# Placeholders (${...}) are filled in by the script. To apply by hand (bash, with kubectl access):
+#   export IMAGE=<acr>.azurecr.io/modern-hotel-api:<tag> WORKLOAD_CLIENT_ID=<identity client id> \
+#          SQL_SERVER_FQDN=<sqlmi fqdn> SQL_DATABASE=ModernHotelDb
+#   envsubst < app/modern/k8s/hotel-api.yaml | kubectl apply -f -
+#
+# Passwordless: the pod runs as Kubernetes service account "hotel-api", federated (workload identity) with a
+# user-assigned managed identity. SqlClient's "Authentication=Active Directory Default" picks up that identity,
+# so no password or secret is stored anywhere. The identity needs a contained user in the database on SQL MI
+# (the script prints or runs that T-SQL). Until it exists the pods restart; they recover on their own afterwards.
+#
+# The Service is an Azure *internal* load balancer: it gets a private IP from snet-aks, reachable from the rest of
+# vnet-lz-<prefix> (e.g. the App Service VNet integration subnet) and peered VNets, never from the internet.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hotel
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hotel-api
+  namespace: hotel
+  annotations:
+    azure.workload.identity/client-id: "${WORKLOAD_CLIENT_ID}"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-api
+  namespace: hotel
+  labels:
+    app: hotel-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hotel-api
+  template:
+    metadata:
+      labels:
+        app: hotel-api
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: hotel-api
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: hotel-api
+          image: ${IMAGE}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            # Separate database, NOT the migrated legacy HotelDb: EF Core creates its own tables and seed data
+            # on startup (Database__MigrateOnStartup) and its schema differs from the legacy tables.
+            - name: ConnectionStrings__HotelDb
+              value: "Server=tcp:${SQL_SERVER_FQDN},1433;Database=${SQL_DATABASE};Authentication=Active Directory Default;Encrypt=True;Connect Timeout=30"
+            - name: Database__MigrateOnStartup
+              value: "true"
+          # The API applies EF migrations before it starts listening, so give it time on first start.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-api
+  namespace: hotel
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+spec:
+  type: LoadBalancer
+  selector:
+    app: hotel-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

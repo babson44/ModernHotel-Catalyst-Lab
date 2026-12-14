@@ -1,0 +1,29 @@
+# "Replatform as-is" image for the UNCHANGED legacy loyalty app (Java 8 / Spring Boot 2.7 WAR on Tomcat 9).
+# Used by scripts/Deploy-ModernApps.ps1 -App loyalty (Azure Container Apps). This is lift-and-containerize only:
+# the real modernization (Java 21, Spring Boot 3, passwordless PostgreSQL) is the Copilot path in docs/10-java-to-aca.md.
+#
+# Build context: app/legacy-java
+#   az acr build -r <acr> -t loyalty-legacy:1.0 -f Dockerfile.aca .
+#   docker build -f Dockerfile.aca -t loyalty-legacy:1.0 .
+#
+# Runtime configuration (environment variables, Spring Boot relaxed binding - same keys as
+# /etc/loyalty/application.properties on hotel-java):
+#   SPRING_DATASOURCE_URL       jdbc:postgresql://<server>.postgres.database.azure.com:5432/loyalty?sslmode=require
+#   SPRING_DATASOURCE_USERNAME  PostgreSQL login
+#   SPRING_DATASOURCE_PASSWORD  inject from a secret (Container Apps secret / Key Vault reference), never bake it in
+# Optional: SPRING_SQL_INIT_MODE=always + SPRING_SQL_INIT_SCHEMA_LOCATIONS=file:/opt/loyalty/loyalty-db-postgres.sql
+# creates and seeds the schema if the database is empty (the script is idempotent).
+
+FROM maven:3.9-eclipse-temurin-8 AS build
+WORKDIR /src
+COPY pom.xml .
+COPY src ./src
+RUN mvn -B -ntp -DskipTests package
+
+FROM tomcat:9.0-jdk8-temurin
+ENV JAVA_OPTS="-Djava.awt.headless=true -XX:MaxRAMPercentage=75.0"
+RUN rm -rf /usr/local/tomcat/webapps/*
+# loyalty.war -> context path /loyalty, exactly like on hotel-java.
+COPY --from=build /src/target/loyalty.war /usr/local/tomcat/webapps/loyalty.war
+COPY database/loyalty-db-postgres.sql /opt/loyalty/loyalty-db-postgres.sql
+EXPOSE 8080
