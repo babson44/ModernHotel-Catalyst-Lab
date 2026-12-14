@@ -191,7 +191,7 @@ Still stuck after the fix? Use **Azure Catalyst → Create project** in the same
 - **Agentless dependency analysis takes snapshots; it doesn't record traffic.** Every 5 minutes the appliance lists the connections open on each server, and it uploads them every 6 hours.
   - Tomcat keeps a permanent pool of PostgreSQL connections, so java → pg is always captured.
   - hotel-web and hotel-svc only open SQL and HTTP connections while someone is using the site. With nobody browsing, there's nothing to see.
-- **60006 is the appliance itself.** It's a Hyper-V guest, so it's discovered, but `labadmin` isn't an admin on its Windows. It's not part of the hotel and is never migrated. **Ignore it.**
+- **60006 is the appliance itself.** It's a Hyper-V guest, so it's discovered, but `labadmin` isn't an admin on its Windows. It's not part of the hotel and is never migrated. **Ignore it.** Optional, to clear it: on the appliance (`https://mhcathvapp:44368`) → Step 3 → **Add credentials** → *Windows (Non-domain)*, friendly name `applianceauth`, user `Administrator`, and the password you set for the appliance in [02 §B](02-discover-appliance.md#b-finish-the-appliance-oobe). Save, then **Revalidate**.
 
 **Fix: run the traffic generator on the host.** It's read-only: it requests price quotes, the Rooms and Guests pages and the loyalty member list every 30 s, and writes no bookings. Labs from **v0.1.7** install it automatically, so just check it's running:
 
@@ -219,6 +219,7 @@ Stop or remove the generator (for example, before a migration cutover test): `St
 ## PostgreSQL not discovered by the appliance
 
 **Symptoms:**
+- **Action center** shows **91106** *"Azure Migrate requires valid list of credentials to read the relevant data from the PostgreSQL instance"* (details: *Null or Empty credentials list received*). That means no PostgreSQL credential was added on the appliance.
 - **Discover → Databases** shows no PostgreSQL entry.
 - The `pgauth` credential shows *password authentication failed* or *role "catalyst_discovery" does not exist*.
 - The assessment in [04](04-assess-business-case.md) / [11](11-postgres-assessment.md) has no PostgreSQL workload.
