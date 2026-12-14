@@ -110,11 +110,18 @@ Pick **one** option, and do it **before** you commit anything.
 
 #### Option 1: edit the wave plan (recommended, keeps Catalyst's risk analysis)
 
-**C1.** On the wave plan page, select **Configure** → **Configure waves** → **Export file**. This gives you the inventory-to-wave mapping CSV for *this* assessment and path.
+**The Configure ▾ menu has two options. Use *Waves* here:**
 
-**C2.** Open it in Excel. There's **one row per workload** (12 rows). Change **only the `Wave name` column**. Don't add or delete rows, and don't touch *Wave status*, IDs or headers.
+| Configure ▾ option | File you export | What it changes | Use it for |
+|---|---|---|---|
+| **Wave plan** | `WavePlan-Config_Wave_Plan.md` (Markdown) | The **rules** Catalyst plans with: *Typical workloads per wave* (default 15–50) and the conditions in plain English (default: keep each application together, keep containers with the same target together, DevTest before Production, Production and DevTest in separate waves) | Changing *how* Catalyst decides. Catalyst then re-plans on its own |
+| **Waves** | `Inventory_wave_mapping_Wave_Plan.csv` | **Which wave each workload is in** | Putting workloads exactly where you want them ✅ |
 
-| Workloads (rows) | Wave name |
+**C1.** On the wave plan page, select **Configure ▾** → **Waves** → **Export file**. This gives you the inventory-to-wave mapping CSV for *this* assessment and path.
+
+**C2.** Open it in Excel. There's **one row per workload** (12 rows). Change **only column H, `Wave`**: type the wave **name** you want (text, not a number). A name that doesn't exist yet becomes a new proposed wave. Don't add or delete rows, and don't touch *Wave Status*, *Id* or the headers.
+
+| Workloads (rows) | `Wave` value |
 |---|---|
 | `hotel-files` + `HotelDocs` (file share), `hotel-pg` + `hotel-pg:5432` (PostgreSQL) | `Wave0-FilesPG` |
 | `hotel-sql` + `MSSQLSERVER` (SQL instance) | `Wave1-SQLMI` |
@@ -123,11 +130,15 @@ Pick **one** option, and do it **before** you commit anything.
 
 These 12 rows are the 6 servers plus their 6 child workloads: 1 file share, 1 PostgreSQL instance, 1 SQL instance and 3 web apps.
 
-**C3.** Save it **as CSV**. Back in **Configure waves** → **File source** → pick the file → **Validate file**. Keep the pane open until validation finishes. If it fails, download the error file, fix the CSV, and validate again.
+**C3.** Save it **as CSV (UTF-8)**. If Excel asks, choose *Keep current format*. Back in **Configure waves** → **File source** → pick the file → **Validate file**. Keep the pane open until validation finishes. If it fails, download the error file, fix the CSV, and validate again.
 
-**C4.** **Save configurations** → wait → **Refresh**. You should now see **4 waves**.
+**C4.** **Save configurations** → wait a few minutes → **Refresh**. You should now see **3 waves**. `Wave3-Rehost` gets added later, once `hotel-legacy-phys` is discovered.
 - Expect a new risk saying the *"same application in the same wave"* condition is broken. That's intended: you split the application on purpose.
 - Risk 02 should go away, because Wave0 is now a low-risk pilot.
+- If Catalyst merges them back into one wave, the *Keep workloads with the same Application ID together* rule and the 15-workload minimum are winning. Fix it in the rules file:
+  1. **Configure ▾ → Wave plan → Export**.
+  2. Set *Typical workloads per wave* to `1-6` and delete condition 1.
+  3. Import and save, then re-import your CSV.
 
 > ⚠️ **Regenerate** throws away imported edits. Do **Download** first if you want to keep them.
 
