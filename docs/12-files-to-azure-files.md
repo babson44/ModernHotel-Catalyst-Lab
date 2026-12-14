@@ -20,34 +20,61 @@
 | Item | Value |
 |---|---|
 | Source | `hotel-files` 192.168.10.16, WS2016, share **`\\hotel-files\HotelDocs`** (`C:\Shares\HotelDocs`) |
-| Source credentials | `labadmin` / lab password (stored in Key Vault for Storage Mover) |
-| Agent | Storage Mover agent VM on `HV-HOST01`, switch `LabNAT`, DHCP IP (.100–.199) |
-| Target | `targets/storage-files.bicep` (storage account + file share) |
+| Source credentials | `labadmin` / lab password, stored as `hotelfiles-smb-username` / `hotelfiles-smb-password` in the migration Key Vault `kv<prefix>mig…` |
+| Agent | VM **`sm-agent01`** on `HV-HOST01`, switch `LabNAT`, IP from the host DHCP scope (usually **192.168.10.10x**), printed by the script. Image preloaded in `F:\Lab\tools` by the bootstrap |
+| Storage Mover | `smover-<prefix>`. It goes in **eastus2** if your lab region doesn't support Storage Mover (only the control plane; data goes straight to your storage account) |
+| Target | storage account `st<prefix>files…` + share `hoteldocs` |
+
+> **Two ways to run this:** as **Wave 0** of your Catalyst wave plan ([05b](05b-execute-waves.md#wave-0--pilot-hoteldocs--azure-files)),
+> where Catalyst creates the endpoints and job from *Configure parameters*, or **directly in Storage Mover** (steps E–F below).
+> Steps A–D are the same for both.
 
 ## Steps
 
-### A. Deploy the target
+### A–C. Deploy the target, Storage Mover, Key Vault and the agent VM (one command)
 
-```bash
-az deployment group create -g <rg> -f targets/storage-files.bicep -p namePrefix=<prefix>   # see targets/README.md
+From a clone of the repo (or Cloud Shell → PowerShell):
+
+```powershell
+./scripts/Deploy-WaveTargets.ps1 -Wave 0 -ResourceGroup <your-lab-rg>
 ```
 
-### B. Create the Storage Mover resource
+It asks for the lab password (for the SMB credential secret) and then:
+1. deploys `targets/storage-files.bicep` (storage account, `hoteldocs` share, Storage Mover + project `hotel-files`);
+2. deploys `targets/migration-vault.bicep` with the two SMB secrets. The Catalyst project identity can read them;
+3. gives the Catalyst project identity **Contributor** on the RG, which wave execution needs;
+4. starts the Hyper-V host if needed and runs `C:\Lab\scripts\New-StorageMoverAgent.ps1` on it, which creates the Gen1
+   VM `sm-agent01` (4 vCPU / 8 GB) from the agent image.
 
-Portal → **Storage Mover** → Create → name `sm-<prefix>`, lab RG, same region.
+At the end it prints a values table (Storage Mover ID, region, vault secret URIs, storage account ID).
 
-### C. Deploy the agent on the Hyper-V host
+<details><summary>Doing it by hand instead</summary>
 
-1. Download the **Storage Mover agent VHD** from the Microsoft Download Center link on Learn (*Deploy an Azure Storage Mover agent*) to `F:\Lab\media` on the host.
-2. Check the current **minimum vCPU / RAM / disk** and **VM generation** on that Learn page (resource needs scale with the *number of files*, not the data size) – the host has plenty of headroom.
-3. Hyper-V Manager → **New VM** `sm-agent01` → use the downloaded VHD → network **LabNAT** → start.
-4. Log on to the console with the default credentials documented on Learn and **change the password** immediately (verify the default).
-5. The agent gets an IP from the host DHCP scope and reaches Azure via WinNAT → NAT gateway (outbound 443 – the agent needs unrestricted internet egress).
+```bash
+az deployment group create -g <rg> -f targets/storage-files.bicep -p namePrefix=<prefix>
+```
+Then on the host (RDP via Bastion), in an elevated PowerShell: `C:\Lab\scripts\New-StorageMoverAgent.ps1`.
+Store the SMB user/password as secrets in a Key Vault you can reach, or type them in the endpoint.
+</details>
 
 ### D. Register the agent
 
-1. In the agent console choose **Register** → device-code sign-in → subscription, RG, Storage Mover `sm-<prefix>`.
-2. Portal → `sm-<prefix>` → **Registered agents** → `sm-agent01` = *Online*.
+1. On the host, open PowerShell → `ssh admin@<agent IP>` → `yes`. To find the IP: `(Get-VMNetworkAdapter -VMName sm-agent01).IPAddresses`, or Hyper-V Manager → `sm-agent01` → **Networking** tab.
+2. Log in with `admin` / `admin`, then **change the password** when asked. Write it down: it can't be recovered.
+3. Menu **4) Register**:
+
+   | Prompt | Answer |
+   |---|---|
+   | Azure region | the Storage Mover region from the values table (e.g. `eastus2`) |
+   | Private Link Scope | empty (Enter) |
+   | Subscription / Resource group | yours |
+   | Storage Mover | `smover-<prefix>` |
+   | Agent name | `sm-agent01` |
+   | Sign in | device code at `https://microsoft.com/devicelogin` |
+
+4. Portal → `smover-<prefix>` → **Registered agents** → `sm-agent01` = *Online*.
+
+> An agent can't be registered again after you unregister it. To start over: `New-StorageMoverAgent.ps1 -Remove` and then run it again.
 
 ### E. Endpoints, project, job
 
@@ -69,7 +96,7 @@ From hotel-files (outbound 445 permitted through the NAT gateway): mount the sha
 
 ## Cleanup / cost
 
-Delete `sm-<prefix>` (agents/jobs), the agent VM on the host, and the storage account.
+`./scripts/Deploy-WaveTargets.ps1 -Wave 0 -ResourceGroup <rg> -Remove` unregisters the agent and removes the agent VM, Storage Mover and storage account.
 
 ## Learn
 

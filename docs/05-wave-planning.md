@@ -22,37 +22,56 @@
 
 ## Target waves for the lab
 
+A real migration never moves everything at once. You group workloads that **talk to each other a lot** (so a database
+and its apps don't end up split across the on-prem link), start with the **lowest-risk** group as a pilot, do **one
+cutover per wave**, and keep the on-prem servers as the rollback until the wave is signed off. The lab uses
+**app-centric waves**, built from the dependency map you saw in [02](02-discover-appliance.md):
+
 ```mermaid
 flowchart LR
-  subgraph W0["Wave 0 – low risk"]
+  subgraph W0["Wave 0 – Pilot"]
     F[hotel-files<br/>SMB → Azure Files]
+  end
+  subgraph W1["Wave 1 – Loyalty"]
     P[hotel-pg<br/>PostgreSQL → Flexible server]
+    J[hotel-java<br/>Tomcat → Container Apps]
   end
-  subgraph W1["Wave 1 – data"]
+  subgraph W2["Wave 2 – Core booking"]
     S[hotel-sql<br/>SQL 2016 → SQL MI]
+    SVC[hotel-svc<br/>WCF → AKS]
+    WEB[hotel-web<br/>ASP.NET → App Service]
   end
-  subgraph W2["Wave 2 – modernize apps"]
-    WEB[hotel-web → App Service]
-    SVC[hotel-svc → AKS]
-    J[hotel-java → Container Apps]
-  end
-  subgraph W3["Wave 3 – rehost rest"]
-    R[remaining VMs<br/>Hyper-V → Azure VM]
-    PH[hotel-legacy-phys<br/>agent-based]
+  subgraph W3["Wave 3 – Rehost (optional)"]
+    PH[hotel-legacy-phys<br/>agent-based → Azure VM]
   end
   W0 --> W1 --> W2 --> W3
-  P -. 5432 .-> J
-  S -. 1433 .-> WEB
-  S -. 1433 .-> SVC
-  SVC -. 80 .-> WEB
+  J -. 5432 .-> P
+  WEB -. 80 .-> SVC
+  SVC -. 1433 .-> S
+  WEB -. 1433 .-> S
 ```
 
-| Wave | Workloads | Why this order | Doc |
-|---|---|---|---|
-| 0 | hotel-files, hotel-pg | Few inbound dependencies; quick wins | [12](12-files-to-azure-files.md), [11](11-postgres-assessment.md) |
-| 1 | hotel-sql → SQL MI | Web + WCF depend on it; out of support | [07](07-sql-to-sqlmi.md) |
-| 2 | hotel-web, hotel-svc, hotel-java | PaaS targets need modernized code + data already in Azure | [08](08-dotnet-to-appservice-copilot.md), [09](09-wcf-to-aks.md), [10](10-java-to-aca.md) |
-| 3 | Anything not modernized + `hotel-legacy-phys` | Rehost safety net | [06](06-lift-and-shift.md), [06b](06b-agent-based-physical.md) |
+| Wave | Workloads | Why together / why this order | Who does the move | Azure targets |
+|---|---|---|---|---|
+| `Wave0-Pilot` | hotel-files + HotelDocs | No inbound dependencies, nothing breaks if it goes wrong: a safe first run of the whole Catalyst execution flow | **Catalyst** (Storage Mover steps in the wave) | `Deploy-WaveTargets.ps1 -Wave 0` |
+| `Wave1-Loyalty` | hotel-pg + 5432, hotel-java + loyalty | The loyalty app only talks to its own database (5432), so both move in one cutover | **You**, outside the plan: [11](11-postgres-assessment.md) + [10](10-java-to-aca.md), then approve in the wave | `-Wave 1` |
+| `Wave2-CoreBooking` | hotel-sql + MSSQLSERVER, hotel-svc, hotel-web | Web → WCF → SQL are chatty (1433 + 80). Splitting them over the hybrid link would make every page slow, so they cut over together | **Catalyst** for SQL → SQL MI (DMS), **you** for web and WCF ([08](08-dotnet-to-appservice-copilot.md), [09](09-wcf-to-aks.md)) | `-Wave 2` |
+| `Wave3-Rehost` | hotel-legacy-phys | Shows the classic lift-and-shift: replication, target IP, post-migration scripts | **Catalyst** (agent-based replication) | `-Wave 3` |
+
+> **Already split into the older 3 waves** (`Wave0-FilesPG`, `Wave1-SQLMI`, `Wave2-Modernize`)? That works too: every
+> workload still has the same target and the same guide. You just cut over the loyalty database and its app in
+> different waves. [05b](05b-execute-waves.md) covers both.
+
+**Create the Azure targets just before each wave, not all at once** (SQL MI alone is about $750/month). From a clone of
+the repo, signed in with `az login`:
+
+```powershell
+./scripts/Deploy-WaveTargets.ps1 -Wave 0 -ResourceGroup <your-lab-rg>      # then 1, 2, 3 when you get there
+./scripts/Deploy-WaveTargets.ps1 -Wave 2 -ResourceGroup <your-lab-rg> -Remove   # delete a wave's targets when done
+```
+
+The script shows the cost and asks before it creates anything. It then prints the values you paste into the wave's
+**Configure parameters** and the next guide.
 
 ## Steps
 
@@ -123,18 +142,18 @@ Pick **one** option, and do it **before** you commit anything.
 
 | Workloads (rows) | `Wave` value |
 |---|---|
-| `hotel-files` + `HotelDocs` (file share), `hotel-pg` + `hotel-pg:5432` (PostgreSQL) | `Wave0-FilesPG` |
-| `hotel-sql` + `MSSQLSERVER` (SQL instance) | `Wave1-SQLMI` |
-| `hotel-web` + `Default Web Site`, `hotel-svc` + `Default Web Site`, `hotel-java` + `loyalty` | `Wave2-Modernize` |
+| `hotel-files` + `HotelDocs` (file share) | `Wave0-Pilot` |
+| `hotel-pg` + `hotel-pg:5432` (PostgreSQL), `hotel-java` + `loyalty` | `Wave1-Loyalty` |
+| `hotel-sql` + `MSSQLSERVER` (SQL instance), `hotel-svc` + `Default Web Site`, `hotel-web` + `Default Web Site` | `Wave2-CoreBooking` |
 | anything left over (e.g. `hotel-legacy-phys` once discovered in [06b](06b-agent-based-physical.md)) | `Wave3-Rehost` |
 
 These 12 rows are the 6 servers plus their 6 child workloads: 1 file share, 1 PostgreSQL instance, 1 SQL instance and 3 web apps.
 
 **C3.** Save it **as CSV (UTF-8)**. If Excel asks, choose *Keep current format*. Back in **Configure waves** → **File source** → pick the file → **Validate file**. Keep the pane open until validation finishes. If it fails, download the error file, fix the CSV, and validate again.
 
-**C4.** **Save configurations** → wait a few minutes → **Refresh**. You should now see **3 waves**. `Wave3-Rehost` gets added later, once `hotel-legacy-phys` is discovered.
+**C4.** **Save configurations** → wait a few minutes → **Refresh**. You should now see **3 waves** (`Wave0-Pilot`, `Wave1-Loyalty`, `Wave2-CoreBooking`). `Wave3-Rehost` gets added later, once `hotel-legacy-phys` is discovered.
 - Expect a new risk saying the *"same application in the same wave"* condition is broken. That's intended: you split the application on purpose.
-- Risk 02 should go away, because Wave0 is now a low-risk pilot.
+- Risk 02 should go away, because `Wave0-Pilot` is now a low-risk pilot.
 - If Catalyst merges them back into one wave, the *Keep workloads with the same Application ID together* rule and the 15-workload minimum are winning. Fix it in the rules file:
   1. **Configure ▾ → Wave plan → Export**.
   2. Set *Typical workloads per wave* to `1-6` and delete condition 1.
@@ -146,62 +165,35 @@ These 12 rows are the 6 servers plus their 6 child workloads: 1 file share, 1 Po
 
 Use this if you don't want a CSV round trip. You lose the wave plan's risk report.
 
-1. **Execute → Waves → Create wave ▾ → From inventory**. (*From wave plan* just commits proposed waves, which is the same as §D.) Name `Wave0-FilesPG`, pick a start date.
+1. **Execute → Waves → Create wave ▾ → From inventory**. (*From wave plan* just commits proposed waves, which is the same as §D.) Name `Wave0-Pilot`, pick a start date.
 2. Click **Add workloads**, **not** *Add applications*. *Add applications* puts all 12 hotel workloads in this one wave, which is what the screen shows as *"1 applications (with 12 workloads) selected"*. If you already added the application, click the 🗑️ next to *1 application(s) selected* first.
-3. On **Select workloads**, tick `hotel-files`, `HotelDocs`, `hotel-pg` and `hotel-pg:5432` → **Add workloads** → **Create wave**.
+3. On **Select workloads**, tick `hotel-files` and `HotelDocs` → **Add workloads** → **Create wave**.
    - Rows without a checkbox are **already in another wave**. Delete that wave first, as described in the warning above.
    - Don't add `azmigrate-appliance`. It's the Catalyst appliance itself, not a hotel workload.
-4. Repeat for `Wave1-SQLMI`, `Wave2-Modernize` and `Wave3-Rehost` with the workloads in the table above. A workload can only be in one wave.
+4. Repeat for `Wave1-Loyalty`, `Wave2-CoreBooking` and `Wave3-Rehost` with the workloads in the table above. A workload can only be in one wave.
 
 Manually created waves skip §D: they appear directly under **Execute → Waves**.
 
 ### D. Commit (option 1 only)
 
-**D1.** On the wave plan page, select **Review and commit waves** → tick the waves in the recommended order (start with `Wave0-FilesPG`) → commit.
+**D1.** On the wave plan page, select **Review and commit waves** → tick the waves in the recommended order (start with `Wave0-Pilot`) → commit.
 
 **D2.** **Refresh**: the committed waves show **Committed**. Open **Execute → Waves** and they're listed there.
 
 > You can commit one wave at a time. For the lab, committing all three is fine: committing **doesn't start any migration**.
-> - A risk such as *"GrandAzureHotel spans Wave0-FilesPG, Wave1-SQLMI and Wave2-Modernize"* is expected, because you split the app on purpose.
-> - Once committed, a wave is no longer changed by **Regenerate**. If you'd like dependency data to influence the later waves, commit only `Wave0-FilesPG` now and commit the rest after regenerating.
+>
+> - A risk such as *"GrandAzureHotel spans Wave0-Pilot, Wave1-Loyalty and Wave2-CoreBooking"* is expected, because you split the app on purpose.
+> - Once committed, a wave is no longer changed by **Regenerate**. If you'd like dependency data to influence the later waves, commit only `Wave0-Pilot` now and commit the rest after regenerating.
 
-### E. Run a wave (Execute → Waves) – optional
+### E. Run the waves
 
-You can drive the migrations from the wave or directly from [06](06-lift-and-shift.md) and [06b](06b-agent-based-physical.md). Both use the same replication engine.
-
-**Before you click Start execution** (Learn: *Execute a migration wave*):
-
-| Check | Where |
-|---|---|
-| The wave's status is **Not Started**, not *Pending configuration* | Execute → Waves |
-| You have **Azure Migrate Owner** or **Azure Migrate Execute Expert** on the project | Project → Access control (IAM) |
-| The **project's managed identity** has **Azure Migrate Execute Expert** + **Contributor** on the Catalyst resource group **and** on the target subscription | Resource group / subscription → Access control (IAM) → Role assignments |
-| The tooling for each migration method is ready: the Hyper-V replication provider ([06 §A–B](06-lift-and-shift.md)), DMS for SQL MI ([07](07-sql-to-sqlmi.md)), Storage Mover for files ([12](12-files-to-azure-files.md)) | Docs 06, 07 and 12 |
-| The **Platform Landing Zone** that the wave plan says must exist before any wave | Plan → Application design |
-
-> Execution is **forward-only**: no step can be skipped and nothing rolls back. Start with `Wave0-FilesPG`, the low-risk pilot, and review every **approval** step before you approve it.
-
-**E1.** Open the wave (e.g. **Wave3-Rehost**) → **Overview**. Use **Add** → **Applications** or **Workloads** if anything is missing. For waves you built by hand (§C option 2), use **Configure settings** → **Configure workload settings** to set each workload's target service and migration method (Export file → edit the CSV → Validate → Save settings).
-
-**E2.** Open the **Execution plan** tab. Waves committed from a wave plan already have one, because it's generated automatically. Otherwise select **Generate execution plan**, or **Regenerate plan** if a banner says it's out of date. You'll see ordered steps with **Depends on** links and **approval** steps.
-
-**E3.** Review the steps, then **Start**. What each workload type gets:
-
-| Workload type | What the execution plan does |
-|---|---|
-| Hyper-V VM → Azure VM (agentless) | Real replication + migration steps (needs the provider from [06 §A–B](06-lift-and-shift.md)) |
-| Any server → Azure VM (agent-based) | Real steps through the replication appliance ([06b](06b-agent-based-physical.md)) |
-| File shares → Azure Files | Storage Mover steps ([12](12-files-to-azure-files.md)) |
-| SQL Server DBs → SQL MI | DMS offline migration steps ([07](07-sql-to-sqlmi.md)) |
-| **Web apps, PostgreSQL, anything else** | A **manual acknowledgement** step + **approval**. You do the work outside Catalyst (GitHub Copilot modernization + IaC in [08](08-dotnet-to-appservice-copilot.md)–[11](11-postgres-assessment.md)) and then tick it done. |
-
-> ⚠️ After a wave run completes, the wave is **locked**. **Pause** and **Cancel** stop further steps, but they **don't roll back** what already ran. For a reusable demo, start only a test wave (e.g. hotel-files) and keep the rest planned.
-
-📸 *Screenshot placeholder: Execute → Waves → execution plan with steps and approvals.*
+Committing doesn't migrate anything. Each committed wave starts as **Pending configuration**. Running it (targets,
+Configure parameters, approvals, the work you do outside the plan) is covered step by step in
+**[05b – Execute the waves](05b-execute-waves.md)**.
 
 ## Expected result
 
-- A wave plan for `asmtgrandazurehotel` (PaaS preferred) split into four waves, committed and listed under **Execute → Waves**.
+- A wave plan for `asmtgrandazurehotel` (PaaS preferred) split into the app-centric waves, committed and listed under **Execute → Waves** as *Pending configuration*.
 - Each wave can generate an execution plan: real migration steps for servers, SQL MI and file shares, and acknowledgement steps for app workloads.
 
 ## Notes

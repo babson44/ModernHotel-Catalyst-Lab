@@ -45,7 +45,7 @@ sequenceDiagram
 > - **Manage → Server replication** holds one-time setup, replication status, test migration and the final migrate.
 > - **Execute → Migrations** is where you start a migration.
 >
-> You can also start it from a wave in [05 §E](05-wave-planning.md#e-run-a-wave-execute--waves--optional).
+> You can also start it from a wave in [05b](05b-execute-waves.md).
 
 ### A. One-time setup: create the replication resources (portal)
 

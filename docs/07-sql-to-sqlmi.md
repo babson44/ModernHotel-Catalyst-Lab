@@ -29,10 +29,19 @@
 
 ### A. Deploy the target (start first – takes hours)
 
+**Easiest:** one command creates the SQL MI (you're its Entra admin), the backup storage account with container
+`hoteldb-backups` and the Database Migration Service `dms-<prefix>`, plus the Wave 2 app targets:
+
+```powershell
+./scripts/Deploy-WaveTargets.ps1 -Wave 2 -ResourceGroup <your-lab-rg>
+```
+
+By hand (SQL MI + DMS only):
+
 ```bash
-az deployment group create -g <rg> \
-  -f targets/sqlmi.bicep \
-  -p namePrefix=<prefix> administratorLoginPassword='<lab password>'
+ME=$(az ad signed-in-user show --query id -o tsv); UPN=$(az ad signed-in-user show --query userPrincipalName -o tsv)
+az deployment group create -g <rg> -f targets/sqlmi.bicep -p namePrefix=<prefix> entraAdminLogin=$UPN entraAdminObjectId=$ME --no-wait
+az deployment group create -g <rg> -f targets/sql-migration.bicep -p namePrefix=<prefix>
 ```
 
 Parameter names: see [targets/README.md](../targets/README.md). ⚠️ First MI in a subnet takes **~4–6 h**; General Purpose 4 vCores costs **hundreds of US$/month** – delete it after the demo.
@@ -55,11 +64,11 @@ From [04 §C](04-assess-business-case.md#c-azure-sql-assessment) open the Azure 
    New-Item -ItemType Directory C:\Backups -Force | Out-Null
    sqlcmd -S localhost -E -Q "BACKUP DATABASE HotelDb TO DISK='C:\Backups\HotelDb.bak' WITH CHECKSUM, INIT"
    ```
-3. Create a storage account + container `hoteldb-backups` (portal or `az storage account create` / `az storage container create`) and upload `HotelDb.bak` – e.g. copy `\\hotel-sql\C$\Backups\HotelDb.bak` to the host and use the portal **Storage browser → Upload** in Edge.
+3. Upload the backup to the container `hoteldb-backups` in the `st<prefix>bak…` storage account (created in A; or create your own storage account + container). Upload `HotelDb.bak` – e.g. copy `\\hotel-sql\C$\Backups\HotelDb.bak` to the host and use the portal **Storage browser → Upload** in Edge.
 
 ### D. Migrate (offline)
 
-1. **Preferred:** **Execute → Waves** → `Wave1-SQLMI` from [05](05-wave-planning.md) → **Execution plan** → generate → start. Catalyst runs the SQL Server → SQL MI move as a **DMS offline** migration step (see [05 §E](05-wave-planning.md#e-run-a-wave-execute--waves--optional)).
+1. **Preferred:** **Execute → Waves** → `Wave2-CoreBooking` (or `Wave1-SQLMI` on the older 3-wave split) → **Configure parameters** → **Start execution**. Catalyst runs the SQL Server → SQL MI move as a **DMS offline** step. See [05b – Wave 2](05b-execute-waves.md#wave-2--core-booking-hotel-sql--sql-mi-hotel-svc--aks-hotel-web--app-service).
 2. **Fallback:** Portal → **Azure Database Migration Service** → Create (Azure SQL migration) → **New migration** → source SQL Server, target Azure SQL Managed Instance, mode **Offline**, backup location **Azure Blob Storage** (`hoteldb-backups`), last backup file `HotelDb.bak`.
 3. Target database name `HotelDb` → start. Status **Succeeded** in a few minutes.
 

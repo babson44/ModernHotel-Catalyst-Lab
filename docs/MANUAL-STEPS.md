@@ -25,12 +25,13 @@ Password everywhere: `labadmin` + the deployment password (Key Vault secret **`l
 |---|---|---|---|
 | 11 | Install the **Collector** on the host, discover, export ZIP, import into a **new** project | [03](03-discover-collector.md) | ☐ |
 | 12 | Upload sample import files (CSV / RVTools / CMDB + context) | [03b](03b-discover-import.md) | ☐ |
-| 13 | Commit a **wave plan** | [05](05-wave-planning.md) | ☐ |
+| 13 | Commit a **wave plan** (app-centric: Wave0-Pilot … Wave3-Rehost) | [05](05-wave-planning.md) | ☐ |
+| 13b | Per wave: `Deploy-WaveTargets.ps1 -Wave N`, **Configure parameters**, **Start execution**, approve steps | [05b](05b-execute-waves.md) | ☐ |
 | 14 | Set up the **replication appliance** (DRInstaller.ps1 + appliance key), add `hotel-legacy-phys`, push-install the **Mobility service** | [06b](06b-agent-based-physical.md) | ☐ |
-| 15 | Deploy optional targets (`targets/*.bicep`) – **SQL MI takes 4–6 h**, start early | [07](07-sql-to-sqlmi.md)–[12](12-files-to-azure-files.md), [targets/README.md](../targets/README.md) | ☐ |
+| 15 | Deploy optional targets (`Deploy-WaveTargets.ps1` or `targets/*.bicep`) – **SQL MI takes 4–6 h**, start early | [07](07-sql-to-sqlmi.md)–[12](12-files-to-azure-files.md), [targets/README.md](../targets/README.md) | ☐ |
 | 16 | Recreate `hotel_app` login on SQL MI and update `Web.config` connection strings | [07](07-sql-to-sqlmi.md) | ☐ |
 | 17 | Sign in to **GitHub Copilot** in VS Code; install **GitHub Copilot modernization** | [08](08-dotnet-to-appservice-copilot.md) | ☐ |
-| 18 | Register the **Storage Mover agent** (device-code sign-in) and store SMB credentials in Key Vault | [12](12-files-to-azure-files.md) | ☐ |
+| 18 | Register the **Storage Mover agent**: `ssh admin@<agent IP>` (printed by the script) → change password → **4) Register** (device-code sign-in). VM, Key Vault and SMB secrets are created by `Deploy-WaveTargets.ps1 -Wave 0` | [12 §D](12-files-to-azure-files.md#d-register-the-agent) | ☐ |
 | 19 | **Code insights**: create the GitHub connection in Catalyst (and handle the report issue / config file) | [13](13-code-insights-modernize-cli.md#part-1--code-insights-in-catalyst) | ☐ |
 | 20 | Modernize CLI: `gh auth login` (gh ≥ 2.45), set `portfolio_url`, `modernize rulebook create` | [13](13-code-insights-modernize-cli.md#part-2--modernize-cli) | ☐ |
 | 21 | Create a **Foundry project**, model deployment, Entra auth on the API, and the *Grand Azure Concierge* agent | [14](14-ai-agent-foundry.md) | ☐ |

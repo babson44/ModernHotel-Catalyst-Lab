@@ -94,7 +94,7 @@ Expensive targets are **never** pre-created. See [targets/README.md](targets/REA
 | 2 | All guests (as physical) | Offline **Catalyst Collector** discovery → export → import | [03](docs/03-discover-collector.md) |
 | 3 | ~30-server VMware estate (sample files) | **Import** discovery from RVTools / CMDB CSV | [03b](docs/03b-discover-import.md) |
 | 4 | Whole estate | Assessment, **end-of-support** flags (WS2016, SQL 2016), business case | [04](docs/04-assess-business-case.md) |
-| 5 | Whole estate | **Wave planning** | [05](docs/05-wave-planning.md) |
+| 5 | Whole estate | **Wave planning** (app-centric waves) and **wave execution**: Storage Mover, DMS, replication, approvals, custom scripts | [05](docs/05-wave-planning.md) · [05b](docs/05b-execute-waves.md) |
 | 6 | All Hyper-V guests | **Lift-and-shift** to Azure VMs (agentless), incl. **Trusted Launch / Confidential VM** targets | [06](docs/06-lift-and-shift.md) |
 | 7 | `hotel-legacy-phys` | **Agent-based** migration of a physical server (replication appliance + Mobility service) | [06b](docs/06b-agent-based-physical.md) |
 | 8 | `hotel-sql` (SQL Server 2016) | SQL assessment (SQL MI, SQL DB / Hyperscale, SQL on VM) → **Azure SQL MI** migration | [07](docs/07-sql-to-sqlmi.md) |
@@ -197,6 +197,7 @@ These are rough **pay-as-you-go list-price estimates** for a US region at the ti
 | [03b-discover-import](docs/03b-discover-import.md) | Import RVTools / CMDB data ([samples/import](samples/import)) |
 | [04-assess-business-case](docs/04-assess-business-case.md) | Assessments, end-of-support, business case |
 | [05-wave-planning](docs/05-wave-planning.md) | Wave planning |
+| [05b-execute-waves](docs/05b-execute-waves.md) | Run the waves: targets per wave (`Deploy-WaveTargets.ps1`), Configure parameters, approvals, sign-off |
 | [06-lift-and-shift](docs/06-lift-and-shift.md) | Agentless Hyper-V → Azure VM, Trusted Launch / CVM |
 | [06b-agent-based-physical](docs/06b-agent-based-physical.md) | Agent-based migration of `hotel-legacy-phys` |
 | [07-sql-to-sqlmi](docs/07-sql-to-sqlmi.md) | SQL Server 2016 → Azure SQL MI (+ SQL DB / Hyperscale / SQL VM assessment) |
