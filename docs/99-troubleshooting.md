@@ -17,7 +17,7 @@
 
 ## Deployment fails before the bootstrap starts
 
-These are subscription problems, not lab problems. The preflight catches all of them: `./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix` ([README Step 0](../README.md#0-run-the-preflight-2-minutes-do-not-skip)). After fixing, **redeploy into the same resource group**. ARM skips what already exists.
+These are subscription problems, not lab problems. The preflight catches all of them: `pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion`, then run the `Next:` line it prints ([README Step 0](../README.md#0-run-the-preflight-about-5-minutes-do-not-skip)). After fixing, **redeploy into the same resource group**. ARM skips what already exists.
 
 ### Subscription not registered for a feature or provider
 

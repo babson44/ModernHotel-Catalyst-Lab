@@ -7,12 +7,18 @@
 | Next → | [00b – Regions, VM sizes and quota](00b-regions-and-sizes.md) |
 |---|---|
 
-> **Fastest path:** run the preflight in [Azure Cloud Shell](https://shell.azure.com). It checks sections 1–4 below and fixes providers and feature flags:
+> **Fastest path:** run the preflight in [Azure Cloud Shell](https://shell.azure.com) (PowerShell or Bash). It checks sections 1–4 below and fixes providers and feature flags. It takes two commands; details in [README Step 0](../README.md#0-run-the-preflight-about-5-minutes-do-not-skip).
 >
-> ```powershell
+> **Step 0.1 – find a region** (read-only):
+> ```bash
 > git clone --depth 1 https://github.com/babson44/ModernHotel-Catalyst-Lab; cd ModernHotel-Catalyst-Lab
-> ./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix     # or -FindRegion to pick a region
+> pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion
 > ```
+> **Step 0.2 – prepare it:** copy the `Next:` line that Step 0.1 prints and run it. For example:
+> ```bash
+> pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3 -HostVmSize Standard_E16s_v5 -PhysicalServerVmSize Standard_B2ms -Fix
+> ```
+> Deploy when it prints **READY**, using the region and VM sizes it shows.
 
 ## Feature status used in this lab
 
@@ -47,7 +53,7 @@ Learn: *Prepare Azure accounts for Azure Catalyst by using built-in roles* – [
 
 ## 2. Region
 
-- Any region where the preflight prints **READY** works. `./scripts/Test-LabPrerequisites.ps1 -FindRegion` ranks regions for you; details and all supported sizes are in [00b](00b-regions-and-sizes.md). If the region can't host a Catalyst project, the project goes to Central US automatically.
+- Any region where the preflight prints **READY** works. `pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion` ranks regions for you; details and all supported sizes are in [00b](00b-regions-and-sizes.md). If the region can't host a Catalyst project, the project goes to Central US automatically.
 - Planning the App Service **Managed Instance** option ([08](08-dotnet-to-appservice-copilot.md))? Supported regions are limited (East Asia, West Central US, North Europe, East US, Australia East, Central India, South India). Check:
   ```bash
   az appservice list-locations --managed-instance-enabled --sku P1v4 -o table
@@ -85,8 +91,8 @@ The preflight `-Fix` does this for you. To run it on its own:
 
 Registers the feature flag **`Microsoft.Network/AllowBringYourOwnPublicIpAddress`** first (required on many Microsoft internal / MCAPS subscriptions for *any* public IP, including Bastion's and the NAT gateway's; it can stay *Pending* for 10-15 minutes, and the script re-registers `Microsoft.Network` once it's done). Then registers `Microsoft.Migrate`, `Microsoft.OffAzure`, `Microsoft.DependencyMap`, `Microsoft.ApplicationMigration`, `Microsoft.DataReplication`, `Microsoft.RecoveryServices`, `Microsoft.HybridCompute` and the target-service providers (SQL, PostgreSQL, App Service, Container Apps, AKS, ACR, DMS, Storage Mover). The full list, with why each one is needed, is in [`scripts/lab-requirements.json`](../scripts/lab-requirements.json). `Microsoft.ServiceFabric` is **not** needed. Verify everything at once with the preflight (read-only without `-Fix`):
 
-```powershell
-./scripts/Test-LabPrerequisites.ps1 -Location <region>
+```bash
+pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3     # your region; read-only without -Fix
 ```
 
 ## 5. Workstation tools
@@ -119,7 +125,7 @@ Tear down with `azd down --purge` (see [99 – cost cleanup](99-troubleshooting.
 - [ ] Owner on subscription; can register Entra apps
 - [ ] Azure Copilot enabled for the tenant
 - [ ] Host quota (16 vCPU for Full, 8 for Lite) and 2 vCPU for the physical server in the chosen region
-- [ ] `./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix` prints **READY** (providers + BYOIP feature registered)
+- [ ] Preflight Step 0.2 (the `Next:` line printed by `-FindRegion`, ending in `-Fix`) prints **READY** (providers + BYOIP feature registered)
 - [ ] `az`, `azd`, `gh` ≥ 2.45, VS Code + Copilot modernization installed
 - [ ] Strong admin password chosen (12+ chars) **and written down**. It's stored in Key Vault secret `lab-admin-password`, but MCAPS policies can stop the portal from showing it (recover it with `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>`)
 

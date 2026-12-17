@@ -116,23 +116,45 @@ Expensive targets are **never** pre-created. See [targets/README.md](targets/REA
 
 ## Quick start
 
-### 0. Run the preflight (2 minutes, do not skip)
+### 0. Run the preflight (about 5 minutes, do not skip)
 
 Most failed deployments are caused by the subscription, not the lab: an unregistered resource provider or feature flag (very common on Microsoft internal / MCAPS subscriptions: `SubscriptionNotRegisteredForFeature` on the Bastion or NAT public IP), no capacity for the VM size, or no quota. The preflight finds all of that **before** you deploy and fixes what can be fixed.
 
-Open **[Azure Cloud Shell](https://shell.azure.com)** (PowerShell) in the subscription you will use, then:
+It runs in **two steps**, one command each: first *find* a region, then *prepare* it. Open **[Azure Cloud Shell](https://shell.azure.com)** in the subscription you will use. **PowerShell or Bash both work** (the commands start with `pwsh`).
 
-```powershell
+#### Step 0.1 – Find a region that works (read-only, changes nothing)
+
+```bash
 git clone --depth 1 https://github.com/babson44/ModernHotel-Catalyst-Lab; cd ModernHotel-Catalyst-Lab
-
-# Not sure which region? Ranks regions by capacity + quota for the host, the physical server and the wave targets:
-./scripts/Test-LabPrerequisites.ps1 -FindRegion
-
-# Check (and fix) the region you picked: registers providers + feature flags, checks sizes, quota, permissions:
-./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix
+pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion
 ```
 
-Deploy only when it prints **READY**. `-Fix` only registers resource providers and feature flags (free, nothing is created). Feature flags can stay *Pending* for 10-15 minutes; re-run the command until they show *Registered*. Only 64 GB of quota or capacity available? Add `-Lite` (uses the E8/D16 Lite profile). All options: [docs/00b-regions-and-sizes.md](docs/00b-regions-and-sizes.md).
+It scans 18 regions (about 15 seconds each) and shows a table:
+
+| Verdict | Meaning |
+|---|---|
+| **BEST** | Everything works: the lab and every migration wave target. Pick one of these. |
+| **OK** | The lab deploys and you can discover, assess and plan waves, but some wave targets are unavailable there (listed in *WaveTargets*). |
+| **NO** | No capacity or quota for the host VM. Don't use it. |
+
+At the bottom it prints a **`Next:`** line with the recommended region and VM sizes already filled in. *Catalyst: Central US* just means the Catalyst project (metadata only) is created in Central US; your VMs stay in the region you pick. If `git clone` says the folder already exists, that's fine: the `cd` still runs.
+
+#### Step 0.2 – Prepare that region (registers what's missing, free)
+
+**Copy the `Next:` line printed by Step 0.1 and run it.** Don't type the command yourself: the line also carries the VM sizes that work in that region. It looks like this:
+
+```bash
+pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3 -HostVmSize Standard_E16s_v5 -PhysicalServerVmSize Standard_B2ms -Fix
+```
+
+It checks your permissions, the VM sizes and vCPU quota, then **registers any missing resource providers and feature flags** (`-Fix`; free, nothing is created). It ends with one of:
+
+- **READY**: it tells you the region and VM sizes to pick in the deployment form. Go to Step 2.
+- **NOT READY**: fix the FAIL lines. Feature flags (like the BYOIP one on MCAPS subscriptions) can stay *Pending* for 10-15 minutes: wait and **run the same line again** until they show *Registered*.
+
+Only 64 GB of quota or capacity available? Add `-Lite` to Step 0.1 (uses the E8/D16 Lite profile). All options: [docs/00b-regions-and-sizes.md](docs/00b-regions-and-sizes.md).
+
+> **Then deploy with the same values.** In the *Deploy to Azure* form (Step 2), pick the **region**, **host VM size** and **physical server size** that the preflight printed with READY.
 
 ### 1. Prerequisites
 

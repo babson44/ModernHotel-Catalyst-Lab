@@ -11,7 +11,7 @@
 
 ## Option A – Deploy to Azure button
 
-0. Run the preflight first ([README Step 0](../README.md#0-run-the-preflight-2-minutes-do-not-skip)) and deploy only when it prints **READY**.
+0. Run the preflight first ([README Step 0](../README.md#0-run-the-preflight-about-5-minutes-do-not-skip)) and deploy only when it prints **READY**.
 1. Open the repo [README](../README.md) and select **Deploy to Azure**. The portal opens a 3-tab form.
 2. **Basics:** subscription, a **new** resource group (e.g. `rg-mhcat-lab`) in the region that passed the preflight, name prefix, admin user and password. **Write the password down.** It's every server's `labadmin` password, and on MCAPS subscriptions the portal can't show it from Key Vault (see [Retrieve the password](#retrieve-the-password)).
 3. **VM sizes:** keep `Standard_E16s_v5`, or pick the size the preflight recommended. Sizes greyed out aren't available to your subscription in that region. All options: [00b](00b-regions-and-sizes.md).

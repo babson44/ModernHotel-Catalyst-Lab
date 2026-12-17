@@ -1,7 +1,9 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Preflight for the ModernHotel Catalyst Lab. Run it in Azure Cloud Shell (PowerShell) BEFORE clicking Deploy to Azure.
+  Preflight for the ModernHotel Catalyst Lab. Run it in Azure Cloud Shell BEFORE clicking Deploy to Azure:
+  step 0.1 'pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion', then step 0.2 = the 'Next:' line it prints.
+  ('pwsh' makes it work from both the PowerShell and the Bash Cloud Shell.)
 .DESCRIPTION
   Checks, for the chosen subscription and region:
     1. You can create role assignments (Owner, or Contributor + User Access Administrator).
@@ -160,6 +162,8 @@ $physVcpu = if ($SkipPhysicalServer) { 0 } else { 2 }
 # -FindRegion: rank candidate regions
 # ------------------------------------------------------------------------------------------------------------
 if ($FindRegion) {
+    # 'pwsh ./script.ps1 -Regions a,b' passes one string, not an array.
+    $Regions = @($Regions | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { $_.ToLowerInvariant() })
     $profileName = if ($Lite) { 'Lite (64 GB host)' } else { 'Full (128 GB host)' }
     Write-Host "Subscription: $($account.name) ($script:sub)  Profile: $profileName"
     Write-Host "Scanning $($Regions.Count) regions (about 15 seconds each)...`n"
@@ -213,10 +217,14 @@ if ($FindRegion) {
     $bestPhys = ($best.Physical -split ', ')[0]
     Write-Host "Recommended: region $($best.Region), hostVmSize $bestHost$(if (-not $SkipPhysicalServer) { ", physicalServerVmSize $bestPhys" })." -ForegroundColor Green
     if ($best.Verdict -eq 'OK') { Write-Host 'Some wave targets are blocked there; those waves need another region or a quota/support request (see WaveTargets).' -ForegroundColor Yellow }
-    $cmd = "./scripts/Test-LabPrerequisites.ps1 -Location $($best.Region) -HostVmSize $bestHost -Fix"
-    if (-not $SkipPhysicalServer) { $cmd += " -PhysicalServerVmSize $bestPhys" }
+    $cmd = "pwsh ./scripts/Test-LabPrerequisites.ps1 -Location $($best.Region) -HostVmSize $bestHost"
+    if ($SkipPhysicalServer) { $cmd += ' -SkipPhysicalServer' } else { $cmd += " -PhysicalServerVmSize $bestPhys" }
     if ($Lite) { $cmd += ' -Lite' }
-    Write-Host "Next: $cmd"
+    $cmd += ' -Fix'
+    Write-Host ''
+    Write-Host 'Step 0.2: copy the line below and run it. It prepares that region (registers missing providers/features, free).' -ForegroundColor Cyan
+    Write-Host '(Prefer another region from the table? Change -Location and use the HostSize/Physical sizes shown for it.)'
+    Write-Host "Next: $cmd" -ForegroundColor Cyan
     exit 0
 }
 
@@ -326,6 +334,6 @@ if ($ResourceGroup) {
 
 $results | Format-Table -AutoSize -Wrap | Out-Host
 $failed = @($results | Where-Object Status -eq 'FAIL')
-if ($failed.Count -gt 0) { Write-Host "NOT READY: fix the $($failed.Count) FAIL item(s) above before deploying." -ForegroundColor Red; exit 1 }
+if ($failed.Count -gt 0) { Write-Host "NOT READY: fix the $($failed.Count) FAIL item(s) above before deploying. 'Pending' feature flags just need time: wait 10-15 minutes and run the same command again." -ForegroundColor Red; exit 1 }
 $physNote = if ($SkipPhysicalServer) { ' and deployPhysicalServer = false' } else { ", physicalServerVmSize = $PhysicalServerVmSize" }
 Write-Host "READY: click Deploy to Azure, create a NEW resource group in $Location, and pick hostVmSize = $HostVmSize$physNote." -ForegroundColor Green

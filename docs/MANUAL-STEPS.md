@@ -9,7 +9,7 @@ Password everywhere: `labadmin` + the deployment password (Key Vault secret **`l
 | # | Step | Where | Doc | ✔ |
 |---|---|---|---|---|
 | 1 | Enable **Azure Copilot** for the tenant (Catalyst agent prerequisite) | Azure portal admin settings – [Manage access](https://learn.microsoft.com/azure/copilot/manage-access) | [00](00-prereqs.md) | ☐ |
-| 2 | Run the preflight: providers, BYOIP feature, region, VM size, quota | Cloud Shell: `scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix` (or `-FindRegion`) | [README Step 0](../README.md#0-run-the-preflight-2-minutes-do-not-skip), [00b](00b-regions-and-sizes.md) | ☐ |
+| 2 | Run the preflight: providers, BYOIP feature, region, VM size, quota | Cloud Shell: 0.1 `pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion`, 0.2 run the `Next:` line it prints (ends in `-Fix`) until **READY** | [README Step 0](../README.md#0-run-the-preflight-about-5-minutes-do-not-skip), [00b](00b-regions-and-sizes.md) | ☐ |
 | 3 | Deploy the lab and wait for `Finalize` | Deploy button / `azd up`; `C:\Lab\LAB-STATUS.md` | [01](01-deploy.md) | ☐ |
 | 4 | Generate the **project key** (Hyper-V appliance) | Catalyst → Discover → Yes, with Hyper-V | [02 §A](02-discover-appliance.md#a-generate-the-project-key-azure-portal) | ☐ |
 | 5 | Appliance **OOBE**: licence + Administrator password | Hyper-V Manager on host → `azmigrate-appliance` | [02 §B](02-discover-appliance.md#b-finish-the-appliance-oobe) | ☐ |

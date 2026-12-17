@@ -21,13 +21,20 @@ and why, how long each step takes, and how you check progress yourself.
 **Why:** Some regions can't create the big VM or the Catalyst project. Some subscriptions also have resource
 providers that are off. Otherwise you'd only find out halfway through the deployment.
 
-In [Azure Cloud Shell](https://shell.azure.com) (PowerShell), or from the repo folder on your laptop signed in with `az login`:
+In [Azure Cloud Shell](https://shell.azure.com) (PowerShell or Bash), or from the repo folder on your laptop signed in with `az login`:
 
-```powershell
+```bash
+# Step 0.1 - which region works for me? (read-only)
 git clone --depth 1 https://github.com/babson44/ModernHotel-Catalyst-Lab; cd ModernHotel-Catalyst-Lab
-./scripts/Test-LabPrerequisites.ps1 -FindRegion              # optional: which region works best for me?
-./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix  # check + register what's missing (free)
+pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion
 ```
+
+```bash
+# Step 0.2 - copy and run the "Next:" line printed by Step 0.1, for example:
+pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3 -HostVmSize Standard_E16s_v5 -PhysicalServerVmSize Standard_B2ms -Fix
+```
+
+On a Windows laptop without PowerShell 7, drop the `pwsh` prefix and run the script from Windows PowerShell.
 
 It checks:
 - your permissions (you need Owner, or Contributor plus User Access Administrator)

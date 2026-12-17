@@ -10,11 +10,11 @@ The lab isn't tied to one region or one VM size. What limits you is your **subsc
 
 ## 1. Let the preflight choose
 
-In [Azure Cloud Shell](https://shell.azure.com) (PowerShell):
+In [Azure Cloud Shell](https://shell.azure.com) (PowerShell or Bash), **Step 0.1 – find a region** (read-only):
 
-```powershell
+```bash
 git clone --depth 1 https://github.com/babson44/ModernHotel-Catalyst-Lab; cd ModernHotel-Catalyst-Lab
-./scripts/Test-LabPrerequisites.ps1 -FindRegion
+pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion
 ```
 
 It checks 18 common regions. For each one it reports:
@@ -23,7 +23,7 @@ It checks 18 common regions. For each one it reports:
 - whether the Catalyst project can live in that region (otherwise it goes to Central US automatically);
 - whether the wave targets can be created there (App Service, Container Apps, AKS, SQL MI, PostgreSQL, Storage Mover, DMS).
 
-The regions are then ranked **BEST**, **OK** (works, but some wave targets are blocked) or **NO**. It finishes by printing the exact command to validate your choice.
+The regions are then ranked **BEST** (everything works), **OK** (the lab works, but some wave targets are blocked) or **NO** (no host capacity or quota). It finishes by printing a **`Next:`** line with the recommended region and sizes filled in.
 
 | Option | Use it to |
 |---|---|
@@ -32,11 +32,13 @@ The regions are then ranked **BEST**, **OK** (works, but some wave targets are b
 | `-SkipPhysicalServer` | Ignore the optional physical server (you'll untick it in the form) |
 | `-HostVmSize Standard_E16as_v5` | Check one specific host size |
 
-Then validate and fix the region you picked:
+**Step 0.2 – prepare the region:** copy the `Next:` line and run it. It validates the region and registers missing providers and feature flags (free). For example:
 
-```powershell
-./scripts/Test-LabPrerequisites.ps1 -Location <region> -HostVmSize <size> -Fix
+```bash
+pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3 -HostVmSize Standard_E16s_v5 -PhysicalServerVmSize Standard_B2ms -Fix
 ```
+
+Prefer another region from the table? Change `-Location` and use the *HostSize* and *Physical* sizes shown on that region's row. Deploy when it prints **READY**, with the region and sizes it shows.
 
 > Wave targets are created in the **lab region** (they join the landing-zone VNet). If the preflight warns that, for example, SQL MI is restricted there, the lab still deploys. You just skip or swap that wave scenario, or pick a region ranked **BEST**.
 
