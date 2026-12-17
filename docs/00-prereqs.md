@@ -4,8 +4,15 @@
 > **Time:** 20–40 min (quota increases can take longer).
 > **Product:** **Azure Catalyst** (formerly Azure Migrate). Resource providers and built-in role names still use `Microsoft.Migrate` / "Azure Migrate".
 
-| Next → | [01 – Deploy the lab](01-deploy.md) |
+| Next → | [00b – Regions, VM sizes and quota](00b-regions-and-sizes.md) |
 |---|---|
+
+> **Fastest path:** run the preflight in [Azure Cloud Shell](https://shell.azure.com). It checks sections 1–4 below and fixes providers and feature flags:
+>
+> ```powershell
+> git clone --depth 1 https://github.com/babson44/ModernHotel-Catalyst-Lab; cd ModernHotel-Catalyst-Lab
+> ./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix     # or -FindRegion to pick a region
+> ```
 
 ## Feature status used in this lab
 
@@ -40,7 +47,7 @@ Learn: *Prepare Azure accounts for Azure Catalyst by using built-in roles* – [
 
 ## 2. Region
 
-- Choose a region that is a **Catalyst project geography** and has **Esv5** capacity. US recommendation: **Central US** or **West US 2**.
+- Any region where the preflight prints **READY** works. `./scripts/Test-LabPrerequisites.ps1 -FindRegion` ranks regions for you; details and all supported sizes are in [00b](00b-regions-and-sizes.md). If the region can't host a Catalyst project, the project goes to Central US automatically.
 - Planning the App Service **Managed Instance** option ([08](08-dotnet-to-appservice-copilot.md))? Supported regions are limited (East Asia, West Central US, North Europe, East US, Australia East, Central India, South India). Check:
   ```bash
   az appservice list-locations --managed-instance-enabled --sku P1v4 -o table
@@ -53,16 +60,18 @@ Check **Subscriptions → Usage + quotas** or `az vm list-usage -l <region> -o t
 
 | VM family | Minimum | Used by |
 |---|---|---|
-| **Standard ESv5 Family** | 16 | Hyper-V host `Standard_E16s_v5` (128 GB RAM, nested virtualization) |
+| **Standard ESv5 Family** | 16 | Hyper-V host `Standard_E16s_v5` (128 GB RAM, nested virtualization). Alternatives (AMD, v4, v6, Lite 8-vCPU / 64 GB) use other families: see [00b](00b-regions-and-sizes.md) |
 | **Standard BS Family** | 2 | `hotel-legacy-phys` (`Standard_B2ms`, optional, `deployPhysicalServer`) |
 | **Standard DSv5 Family** | 8–16 | Replication appliance ([06b](06b-agent-based-physical.md)) + migrated VMs ([06](06-lift-and-shift.md)) |
 | DCasv5 / ECasv5 (Confidential) | 2–8 | Only if you try Confidential VM targets |
 | **Total Regional vCPUs** | ≥ 48 | Peak with targets |
 | SQL Managed Instance vCores | 4 (General Purpose) | [07](07-sql-to-sqlmi.md), optional |
 
-> ⚠️ Nested virtualization requires the host VM **Security type = Standard** (not Trusted Launch). The template sets this.
+> ⚠️ Nested virtualization requires the host VM **Security type = Standard** (not Trusted Launch). The template sets this (v6 sizes get the Gen2 image with Standard security automatically).
 
 ## 4. Register resource providers
+
+The preflight `-Fix` does this for you. To run it on its own:
 
 ```powershell
 # PowerShell (Azure CLI signed in)
@@ -74,10 +83,10 @@ Check **Subscriptions → Usage + quotas** or `az vm list-usage -l <region> -o t
 ./scripts/register-resource-providers.sh
 ```
 
-Registers `Microsoft.Migrate`, `Microsoft.OffAzure`, `Microsoft.DependencyMap`, `Microsoft.ApplicationMigration`, `Microsoft.DataReplication`, `Microsoft.RecoveryServices`, `Microsoft.HybridCompute` and the target-service providers (SQL, PostgreSQL, App Service, Container Apps, AKS, ACR, DMS, Storage Mover). Verify everything at once with the preflight (read-only):
+Registers the feature flag **`Microsoft.Network/AllowBringYourOwnPublicIpAddress`** first (required on many Microsoft internal / MCAPS subscriptions for *any* public IP, including Bastion's and the NAT gateway's; it can stay *Pending* for 10-15 minutes, and the script re-registers `Microsoft.Network` once it's done). Then registers `Microsoft.Migrate`, `Microsoft.OffAzure`, `Microsoft.DependencyMap`, `Microsoft.ApplicationMigration`, `Microsoft.DataReplication`, `Microsoft.RecoveryServices`, `Microsoft.HybridCompute` and the target-service providers (SQL, PostgreSQL, App Service, Container Apps, AKS, ACR, DMS, Storage Mover). The full list, with why each one is needed, is in [`scripts/lab-requirements.json`](../scripts/lab-requirements.json). `Microsoft.ServiceFabric` is **not** needed. Verify everything at once with the preflight (read-only without `-Fix`):
 
 ```powershell
-./scripts/Test-LabPrerequisites.ps1 -Location centralus -ResourceGroup <new-rg-name>
+./scripts/Test-LabPrerequisites.ps1 -Location <region>
 ```
 
 ## 5. Workstation tools
@@ -109,9 +118,9 @@ Tear down with `azd down --purge` (see [99 – cost cleanup](99-troubleshooting.
 
 - [ ] Owner on subscription; can register Entra apps
 - [ ] Azure Copilot enabled for the tenant
-- [ ] ESv5 ≥ 16, BS ≥ 2, DSv5 ≥ 8 vCPU in the chosen region
-- [ ] Resource providers registered
-- [ ] `./scripts/Test-LabPrerequisites.ps1 -Location <region> -ResourceGroup <new-rg>` prints **READY**- [ ] `az`, `azd`, `gh` ≥ 2.45, VS Code + Copilot modernization installed
-- [ ] Strong admin password chosen (12+ chars) – stored later in Key Vault secret `lab-admin-password`
+- [ ] Host quota (16 vCPU for Full, 8 for Lite) and 2 vCPU for the physical server in the chosen region
+- [ ] `./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix` prints **READY** (providers + BYOIP feature registered)
+- [ ] `az`, `azd`, `gh` ≥ 2.45, VS Code + Copilot modernization installed
+- [ ] Strong admin password chosen (12+ chars) **and written down**. It's stored in Key Vault secret `lab-admin-password`, but MCAPS policies can stop the portal from showing it (recover it with `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>`)
 
 Manual steps overview: [MANUAL-STEPS.md](MANUAL-STEPS.md).

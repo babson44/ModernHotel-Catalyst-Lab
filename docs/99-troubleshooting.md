@@ -9,9 +9,35 @@
 
 | Symptom | First look |
 |---|---|
+| Portal deployment fails (red error, no host yet) | [Deployment fails before the bootstrap starts](#deployment-fails-before-the-bootstrap-starts) |
+| Can't see the password in Key Vault | [Portal can't show Key Vault secrets](#portal-cant-show-key-vault-secrets) |
 | Anything during deployment | `C:\Lab\LAB-STATUS.md`, `C:\Lab\state.json`, `C:\Lab\logs\<phase>.log` |
 | Guest health | `Get-LabStatus.ps1` (VM state, heartbeat, IP, HTTP checks) |
 | Custom Script Extension | Portal → VM → Extensions; `C:\WindowsAzure\Logs\Plugins\Microsoft.Compute.CustomScriptExtension\` |
+
+## Deployment fails before the bootstrap starts
+
+These are subscription problems, not lab problems. The preflight catches all of them: `./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix` ([README Step 0](../README.md#0-run-the-preflight-2-minutes-do-not-skip)). After fixing, **redeploy into the same resource group**. ARM skips what already exists.
+
+### Subscription not registered for a feature or provider
+
+| Error | Cause | Fix |
+|---|---|---|
+| `SubscriptionNotRegisteredForFeature` ... `Microsoft.Network/AllowBringYourOwnPublicIpAddress` (on `pip-bas-*` or `pip-ng-*`) | Microsoft internal / MCAPS subscriptions need this feature for **any** public IP | `-Fix` registers it. It shows *Pending* for 10-15 min; re-run the preflight until it says *Registered* (the script then re-registers `Microsoft.Network`), then redeploy |
+| `MissingSubscriptionRegistration` / `The subscription is not registered to use namespace 'Microsoft.X'` | Resource provider not registered | `-Fix`, or `./scripts/Register-ResourceProviders.ps1` (Bash: `register-resource-providers.sh`) |
+
+The full list is in [`scripts/lab-requirements.json`](../scripts/lab-requirements.json). `Microsoft.ServiceFabric` is not needed.
+
+### VM size, capacity or quota
+
+| Error | Fix |
+|---|---|
+| `SkuNotAvailable` / `NotAvailableForSubscription` / `AllocationFailed` / `ZonalAllocationFailed` | That size is blocked or out of capacity in the region. Pick another from [00b](00b-regions-and-sizes.md) (AMD `E16as_v5`, `E16s_v4`, `D32s_v5`, Lite `E8s_v5`, ...), or run `-FindRegion` |
+| `QuotaExceeded` / `OperationNotAllowed ... exceeding approved ... Cores quota` | Request quota (portal → **Quotas** → Compute), or use a size from another family or the Lite profile |
+
+### Blocked by policy
+
+`RequestDisallowedByPolicy` names the policy assignment. Common ones: allowed locations, allowed VM sizes, "no public IPs". Choose another region or size, or ask the subscription owner for an exemption on the lab resource group. With no public IP allowed, deploy with `deployBastion=false` and reach the host another way (VPN or jump host).
 
 ## Bootstrap phase failed
 
@@ -25,7 +51,7 @@
 
 | Phase | Typical cause | Fix |
 |---|---|---|
-| `HyperV` | VM size without nested virtualization, or Security type Trusted Launch | Redeploy with `Standard_E16s_v5` and Security type **Standard** |
+| `HyperV` | VM size without nested virtualization, or Security type Trusted Launch | Redeploy with a size from [00b](00b-regions-and-sizes.md) and Security type **Standard**. On a **v6** host, if Hyper-V won't start, switch to a v5 or v4 size (Hyper-V on v6 isn't validated yet) |
 | `Secrets` | Host identity lacks Key Vault rights / RBAC propagation delay | Wait 5 min and resume |
 | `Secrets` (HTTP 403 for ~30 min) | An Azure Policy (for example MCAPS `KeyVault_PublicNetwork_Modify`) set the vault's public network access to **Disabled** | The template adds private endpoint `pe-kv-<prefix>` and zone `privatelink.vaultcore.azure.net`. Check they exist, run `Resolve-DnsName <vault>.vault.azure.net` on the host (it should return `10.10.10.x`), then resume |
 | `Media` | Slow/failed download | See [Downloads](#downloads-slow-or-failing) |
@@ -290,9 +316,20 @@ Run the check command again: it should print `catalyst_discovery`. Type `exit` t
 
 ## Where are the lab credentials?
 
-- Admin password: Key Vault secret `lab-admin-password` (host and Windows guests). It is the password you typed at deploy time. If a policy disabled the vault's public access, the portal can't show secrets from your laptop, but the host can still read them through the private endpoint.
+- Admin password: Key Vault secret `lab-admin-password` (host and every guest). It is the password you typed at deploy time. Recover it with `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>` (see below).
 - hotel-web / hotel-svc: the SQL app login lives in `Web.config` `<connectionStrings>`, **encrypted** with `aspnet_regiis -pef` (RSA machine key). To read it on the guest as an admin, run `aspnet_regiis -pdf connectionStrings C:\inetpub\hotelweb`, then re-encrypt it with `-pef`.
 - hotel-java: the PostgreSQL password is in `/etc/loyalty/application.properties` (`root:tomcat 0640`). **This is a known lab limitation:** it is plaintext on a disposable guest. The modernized ACA version (doc 10) uses managed identity / Key Vault instead.
+
+## Portal can't show Key Vault secrets
+
+**Symptom:** in the portal, `kv-<prefix>-…` → **Secrets** shows *"Public network access is disabled and request is not from a trusted service nor via an approved private link"*, or *"The operation is not allowed by RBAC"*.
+
+| Message | Why | Fix |
+|---|---|---|
+| *Public network access is disabled* | A policy (MCAPS `KeyVault_PublicNetwork_Modify`) disabled the vault's public access after deployment. The portal reads secrets **from your browser**, not through Bastion, so it can't use the private endpoint. Enabling public access or adding your IP doesn't help for long: the policy reverts it. | Use `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>` in Cloud Shell. It runs on the host, which reads the vault through `pe-kv-<prefix>`. Or Bastion to the host and run C1 in [01c](01c-apps-and-access.md#b-passwords-one-place-for-all-of-them). |
+| *Not allowed by RBAC* | You don't have **Key Vault Secrets User** on the vault. Since v0.1.9 the deployer gets it automatically; older deployments only granted it when `userPrincipalId` was set. | Assign yourself *Key Vault Secrets User* on the vault (IAM), or use `Get-LabPassword.ps1`, which doesn't need it. |
+
+Don't use **Reset password** on `vm-<prefix>-hv`: it changes only the host, and the nested servers and the Key Vault secret keep the original password.
 
 ## Host stopped (auto-shutdown)
 

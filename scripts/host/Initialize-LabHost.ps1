@@ -141,10 +141,11 @@ function Invoke-PhaseDisk {
     $vol = Get-Volume -FileSystemLabel 'LabData' -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $vol) {
         # Prefer an untouched RAW disk; on resume (reboot mid-initialisation) fall back to the largest non-boot data disk.
-        $disk = Get-Disk | Where-Object { $_.PartitionStyle -eq 'RAW' } | Sort-Object Size -Descending | Select-Object -First 1
+        # 'NVMe Direct Disk' = local temp disk of d-sizes on v6 hardware: it arrives RAW but is wiped on deallocation.
+        $disk = Get-Disk | Where-Object { $_.PartitionStyle -eq 'RAW' -and $_.FriendlyName -notlike '*NVMe Direct*' } | Sort-Object Size -Descending | Select-Object -First 1
         if (-not $disk) {
             # Never touch the Azure temporary (resource) disk on *d* sizes.
-            $disk = Get-Disk | Where-Object { -not $_.IsBoot -and -not $_.IsSystem -and $_.BusType -ne 'File Backed Virtual' -and $_.Size -ge 100GB } |
+            $disk = Get-Disk | Where-Object { -not $_.IsBoot -and -not $_.IsSystem -and $_.BusType -ne 'File Backed Virtual' -and $_.FriendlyName -notlike '*NVMe Direct*' -and $_.Size -ge 100GB } |
                 Where-Object { -not (Get-Partition -DiskNumber $_.Number -ErrorAction SilentlyContinue | Get-Volume -ErrorAction SilentlyContinue |
                         Where-Object { $_.FileSystemLabel -eq 'Temporary Storage' -or ($_.DriveLetter -and (Test-Path "$($_.DriveLetter):\DATALOSS_WARNING_README.txt")) }) } |
                 Sort-Object Size -Descending | Select-Object -First 1
@@ -596,11 +597,22 @@ function Invoke-PhaseSmokeTest {
 # ----------------------------------------------------------------------------------------------------------------
 # Phase: Appliance - import the Azure Catalyst (Azure Migrate) Hyper-V appliance VM; registration stays manual
 # ----------------------------------------------------------------------------------------------------------------
+function Get-ApplianceMemoryGB {
+    # Lite host sizes (64 GB) cannot fit the 32 GB appliance next to the guests: use Microsoft's 16 GB minimum.
+    param([hashtable]$A)
+    $hostGB = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+    if ($A.LiteMemoryGB -and $A.LiteHostMemoryGB -and $hostGB -lt $A.LiteHostMemoryGB) {
+        Write-LabLog "Host has $hostGB GB RAM (Lite profile): appliance gets $($A.LiteMemoryGB) GB instead of $($A.MemoryGB) GB." -Level WARN
+        return [int]$A.LiteMemoryGB
+    }
+    return [int]$A.MemoryGB
+}
+
 function Set-ApplianceVmConfig {
     # Shared by the create path and the resume path (VM left half-configured by an interrupted run). VM must be Off.
     param([hashtable]$A)
     Set-VMProcessor -VMName $A.Name -Count $A.Cpu
-    Set-VMMemory -VMName $A.Name -DynamicMemoryEnabled $false -StartupBytes ([int64]$A.MemoryGB * 1GB)
+    Set-VMMemory -VMName $A.Name -DynamicMemoryEnabled $false -StartupBytes ([int64](Get-ApplianceMemoryGB -A $A) * 1GB)
     Get-VMNetworkAdapter -VMName $A.Name | Select-Object -Skip 1 | Remove-VMNetworkAdapter
     if (-not (Get-VMNetworkAdapter -VMName $A.Name)) { Add-VMNetworkAdapter -VMName $A.Name -SwitchName $Manifest.Network.SwitchName }
     Get-VMNetworkAdapter -VMName $A.Name | Connect-VMNetworkAdapter -SwitchName $Manifest.Network.SwitchName
@@ -655,7 +667,7 @@ function Invoke-PhaseAppliance {
         $target = Join-Path $vmDir $disk.Name
         Copy-Item $disk.FullName $target -Force
         $gen = 1; if ($disk.Extension -eq '.vhdx') { $gen = 2 }
-        $vm = New-VM -Name $a.Name -Generation $gen -MemoryStartupBytes ([int64]$a.MemoryGB * 1GB) -VHDPath $target -SwitchName $Manifest.Network.SwitchName -Path (Join-Path (Get-DataRoot) 'vms')
+        $vm = New-VM -Name $a.Name -Generation $gen -MemoryStartupBytes ([int64](Get-ApplianceMemoryGB -A $a) * 1GB) -VHDPath $target -SwitchName $Manifest.Network.SwitchName -Path (Join-Path (Get-DataRoot) 'vms')
     }
     if ($vm.Name -ne $a.Name) { Rename-VM -VM $vm -NewName $a.Name }
     Set-ApplianceVmConfig -A $a

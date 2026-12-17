@@ -41,7 +41,7 @@ How the apps talk to each other (this is what the appliance's dependency map wil
 
 | Account | Used for | Password |
 |---|---|---|
-| `labadmin` | Sign-in to **every** server: host, physical, all nested Windows and Linux servers | The admin password you typed in the deploy form. It is also Key Vault secret `lab-admin-password` |
+| `labadmin` | Sign-in to **every** server: host, physical, all nested Windows and Linux servers | The admin password you typed in the deploy form. It is also Key Vault secret `lab-admin-password`. Can't sign in to the host to read it? Run `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>` in Cloud Shell |
 | `hotel_app` (SQL login) | The hotel apps' connection to `HotelDb` | Key Vault secret `hotel-sql-app-password` (random) |
 | `loyalty_app` (Postgres role) | The loyalty app's connection to `loyalty` | Key Vault secret `loyalty-pg-app-password` (random) |
 | `Administrator` (appliance) | Sign-in to `azmigrate-appliance` | Whatever you set the first time you open it ([02](02-discover-appliance.md) step 3) |
@@ -53,6 +53,8 @@ Import-Module C:\Lab\scripts\LabCommon.psm1 -DisableNameChecking; $kv=(Get-LabCo
 ```
 
 > The passwords appear on screen. That's fine for a lab, but don't screen-share while you run it.
+
+**C1 from Cloud Shell** (no Bastion needed; same three secrets): `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg> -All`. The portal's Key Vault **Secrets** blade often can't show them on MCAPS subscriptions. That's expected, see [99](99-troubleshooting.md#portal-cant-show-key-vault-secrets).
 
 ---
 

@@ -1,0 +1,70 @@
+{
+  "$comment": "Single source of truth for what an Azure subscription needs before the ModernHotel Catalyst Lab can be deployed. Read by Test-LabPrerequisites.ps1, Register-ResourceProviders.ps1 and register-resource-providers.sh. Groups: deploy = the Deploy to Azure button, catalyst = discovery/assessment/replication, waves = targets/*.bicep and Deploy-WaveTargets.ps1, foundry = docs/14.",
+  "providers": [
+    { "namespace": "Microsoft.Compute", "group": "deploy", "why": "Hyper-V host and physical-server VMs" },
+    { "namespace": "Microsoft.Network", "group": "deploy", "why": "VNets, NAT gateway, Bastion, peering, private endpoints" },
+    { "namespace": "Microsoft.Storage", "group": "deploy", "why": "Storage accounts (Azure Files, replication cache)" },
+    { "namespace": "Microsoft.KeyVault", "group": "deploy", "why": "Key Vault holding lab-admin-password" },
+    { "namespace": "Microsoft.OperationalInsights", "group": "deploy", "why": "Log Analytics workspace" },
+    { "namespace": "Microsoft.Insights", "group": "deploy", "why": "Diagnostic settings, Application Insights, AKS data collection rules" },
+    { "namespace": "Microsoft.ManagedIdentity", "group": "deploy", "why": "User-assigned identities" },
+    { "namespace": "Microsoft.DevTestLab", "group": "deploy", "why": "Daily VM auto-shutdown schedules" },
+    { "namespace": "Microsoft.Migrate", "group": "deploy", "why": "Azure Catalyst (Azure Migrate) project, assessments, waves" },
+    { "namespace": "Microsoft.RecoveryServices", "group": "deploy", "why": "Recovery Services vault (Hyper-V and agent-based replication)" },
+    { "namespace": "Microsoft.OffAzure", "group": "catalyst", "why": "Discovery sites (Hyper-V, physical, import)" },
+    { "namespace": "Microsoft.DependencyMap", "group": "catalyst", "why": "Agentless dependency analysis" },
+    { "namespace": "Microsoft.ApplicationMigration", "group": "catalyst", "why": "Web app and application discovery" },
+    { "namespace": "Microsoft.DataReplication", "group": "catalyst", "why": "Replication (new data replication stack)" },
+    { "namespace": "Microsoft.HybridCompute", "group": "catalyst", "why": "Azure Arc onboarding of the physical server" },
+    { "namespace": "Microsoft.Sql", "group": "waves", "why": "Azure SQL Managed Instance target" },
+    { "namespace": "Microsoft.DBforPostgreSQL", "group": "waves", "why": "PostgreSQL flexible server target" },
+    { "namespace": "Microsoft.Web", "group": "waves", "why": "App Service target" },
+    { "namespace": "Microsoft.App", "group": "waves", "why": "Container Apps target" },
+    { "namespace": "Microsoft.ContainerService", "group": "waves", "why": "AKS target" },
+    { "namespace": "Microsoft.ContainerRegistry", "group": "waves", "why": "Container registry for AKS and Container Apps" },
+    { "namespace": "Microsoft.OperationsManagement", "group": "waves", "why": "AKS monitoring add-on (Container insights)" },
+    { "namespace": "Microsoft.DataMigration", "group": "waves", "why": "Azure Database Migration Service (SQL to SQL MI)" },
+    { "namespace": "Microsoft.StorageMover", "group": "waves", "why": "Storage Mover (file share to Azure Files)" },
+    { "namespace": "Microsoft.CognitiveServices", "group": "foundry", "why": "Microsoft Foundry project and model deployment" }
+  ],
+  "features": [
+    {
+      "namespace": "Microsoft.Network",
+      "name": "AllowBringYourOwnPublicIpAddress",
+      "group": "deploy",
+      "why": "Internal and MCAPS subscriptions cannot create ANY public IP (Bastion, NAT gateway) until this feature is registered. Harmless elsewhere.",
+      "reRegisterProvider": true
+    }
+  ],
+  "regionChecks": {
+    "$comment": "Used by Test-LabPrerequisites.ps1 -FindRegion. Host and physical sizes must match the @allowed lists in infra/main.bicep.",
+    "hostSizes": [
+      "Standard_E16s_v5", "Standard_E16as_v5", "Standard_E16s_v6", "Standard_E16as_v6",
+      "Standard_E16ds_v5", "Standard_E16ads_v5", "Standard_E20s_v5", "Standard_E20as_v5",
+      "Standard_D32s_v5", "Standard_D32as_v5", "Standard_D32s_v6", "Standard_D32as_v6",
+      "Standard_E16s_v4", "Standard_E16ds_v4", "Standard_E16s_v3", "Standard_E20ds_v5",
+      "Standard_E32s_v5", "Standard_E32ds_v5", "Standard_D32ds_v5", "Standard_D32ads_v5", "Standard_D32s_v4", "Standard_D32s_v3"
+    ],
+    "liteHostSizes": [
+      "Standard_E8s_v5", "Standard_E8as_v5", "Standard_E8s_v6", "Standard_E8as_v6",
+      "Standard_D16s_v5", "Standard_D16as_v5", "Standard_D16s_v6", "Standard_D16as_v6"
+    ],
+    "physicalServerSizes": [
+      "Standard_B2ms", "Standard_B2s", "Standard_B2s_v2", "Standard_B2as_v2", "Standard_D2s_v5", "Standard_D2as_v5", "Standard_D2s_v4"
+    ],
+    "targetVmSizes": [
+      { "size": "Standard_D4s_v5", "count": 2, "why": "AKS nodes (Wave 2, hotel-svc)" },
+      { "size": "Standard_D8s_v5", "count": 1, "why": "Replication appliance (agent-based physical server)" }
+    ],
+    "resourceTypes": [
+      { "namespace": "Microsoft.Network", "type": "bastionHosts", "why": "Azure Bastion" },
+      { "namespace": "Microsoft.Web", "type": "serverFarms", "why": "App Service (Wave 2)" },
+      { "namespace": "Microsoft.App", "type": "managedEnvironments", "why": "Container Apps (Wave 1)" },
+      { "namespace": "Microsoft.Sql", "type": "managedInstances", "why": "SQL Managed Instance (Wave 2)" },
+      { "namespace": "Microsoft.DBforPostgreSQL", "type": "flexibleServers", "why": "PostgreSQL flexible server (Wave 1)" },
+      { "namespace": "Microsoft.StorageMover", "type": "storageMovers", "why": "Storage Mover (Wave 0)" },
+      { "namespace": "Microsoft.DataMigration", "type": "sqlMigrationServices", "why": "Database Migration Service (Wave 2)" },
+      { "namespace": "Microsoft.ContainerService", "type": "managedClusters", "why": "AKS (Wave 2)" }
+    ]
+  }
+}

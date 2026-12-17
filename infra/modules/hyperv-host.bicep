@@ -1,5 +1,6 @@
-// Hyper-V host VM ("on-premises datacenter"). Nested virtualization requires Security type Standard
-// (not Trusted Launch). A Gen1 Marketplace image is used so Trusted-Launch-by-default can never apply.
+// Hyper-V host VM ("on-premises datacenter"). Nested virtualization requires Security type Standard (not Trusted Launch).
+// v3/v4/v5 sizes use a Gen1 image (Trusted Launch can never apply). v6 sizes are Gen2 + NVMe only, so they get the
+// Gen2 image, an NVMe disk controller and an explicit securityType Standard (API 2025-11-01+) to bypass Trusted-Launch-by-default.
 
 @description('Azure region.')
 param location string
@@ -7,7 +8,7 @@ param location string
 @description('Short prefix used in resource names.')
 param namePrefix string
 
-@description('Host VM size. Must support nested virtualization (Dv5/Dsv5/Ev5/Esv5/Dv6/Ev6 families).')
+@description('Host VM size. Must support nested virtualization (Dsv3-v6 / Esv3-v6 families, Intel or AMD).')
 param vmSize string
 
 @description('Admin user name.')
@@ -39,6 +40,7 @@ param autoShutdownTimeZone string
 param tags object = {}
 
 var vmName = 'vm-${namePrefix}-hv'
+var isGen2NvmeOnly = contains(toLower(vmSize), '_v6')
 
 resource nic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
   name: 'nic-${vmName}'
@@ -61,7 +63,7 @@ resource nic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
   }
 }
 
-resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
+resource vm 'Microsoft.Compute/virtualMachines@2025-11-01' = {
   name: vmName
   location: location
   tags: tags
@@ -86,10 +88,11 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
       }
     }
     storageProfile: {
+      diskControllerType: isGen2NvmeOnly ? 'NVMe' : null
       imageReference: {
         publisher: 'MicrosoftWindowsServer'
         offer: 'WindowsServer'
-        sku: '2022-datacenter'
+        sku: isGen2NvmeOnly ? '2022-datacenter-g2' : '2022-datacenter'
         version: 'latest'
       }
       osDisk: {
@@ -126,6 +129,9 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
         }
       ]
     }
+    securityProfile: isGen2NvmeOnly ? {
+      securityType: 'Standard'
+    } : null
     diagnosticsProfile: {
       bootDiagnostics: {
         enabled: true

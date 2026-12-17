@@ -34,6 +34,8 @@
     Appliance = @{
         Name       = 'azmigrate-appliance'
         MemoryGB   = 32
+        LiteMemoryGB = 16      # used when the host has < LiteHostMemoryGB RAM (E8/D16 'Lite' sizes, 64 GB)
+        LiteHostMemoryGB = 100
         Cpu        = 8
         IP         = '192.168.10.20'
         MacAddress = '00155D0A0A14'   # DHCP reservation -> 192.168.10.20

@@ -1,6 +1,6 @@
 # ModernHotel Catalyst Lab
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fbabson44%2FModernHotel-Catalyst-Lab%2Fmain%2Finfra%2Fazuredeploy.json)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fbabson44%2FModernHotel-Catalyst-Lab%2Fmain%2Finfra%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Fbabson44%2FModernHotel-Catalyst-Lab%2Fmain%2Finfra%2FcreateUiDefinition.json)
 [![Visualize](https://raw.githubusercontent.com/Azure/azure-quickstart-templates/master/1-CONTENTS/images/visualizebutton.svg?sanitize=true)](http://armviz.io/#/?load=https%3A%2F%2Fraw.githubusercontent.com%2Fbabson44%2FModernHotel-Catalyst-Lab%2Fmain%2Finfra%2Fazuredeploy.json)
 [![Bicep build](https://github.com/babson44/ModernHotel-Catalyst-Lab/actions/workflows/bicep-build.yml/badge.svg)](https://github.com/babson44/ModernHotel-Catalyst-Lab/actions/workflows/bicep-build.yml)
 [![Release](https://github.com/babson44/ModernHotel-Catalyst-Lab/actions/workflows/release.yml/badge.svg)](https://github.com/babson44/ModernHotel-Catalyst-Lab/actions/workflows/release.yml)
@@ -116,30 +116,36 @@ Expensive targets are **never** pre-created. See [targets/README.md](targets/REA
 
 ## Quick start
 
+### 0. Run the preflight (2 minutes, do not skip)
+
+Most failed deployments are caused by the subscription, not the lab: an unregistered resource provider or feature flag (very common on Microsoft internal / MCAPS subscriptions: `SubscriptionNotRegisteredForFeature` on the Bastion or NAT public IP), no capacity for the VM size, or no quota. The preflight finds all of that **before** you deploy and fixes what can be fixed.
+
+Open **[Azure Cloud Shell](https://shell.azure.com)** (PowerShell) in the subscription you will use, then:
+
+```powershell
+git clone --depth 1 https://github.com/babson44/ModernHotel-Catalyst-Lab; cd ModernHotel-Catalyst-Lab
+
+# Not sure which region? Ranks regions by capacity + quota for the host, the physical server and the wave targets:
+./scripts/Test-LabPrerequisites.ps1 -FindRegion
+
+# Check (and fix) the region you picked: registers providers + feature flags, checks sizes, quota, permissions:
+./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix
+```
+
+Deploy only when it prints **READY**. `-Fix` only registers resource providers and feature flags (free, nothing is created). Feature flags can stay *Pending* for 10-15 minutes; re-run the command until they show *Registered*. Only 64 GB of quota or capacity available? Add `-Lite` (uses the E8/D16 Lite profile). All options: [docs/00b-regions-and-sizes.md](docs/00b-regions-and-sizes.md).
+
 ### 1. Prerequisites
 
-> **Run the preflight first.** Deploying the button into a region where your subscription can't create VMs fails halfway, after the network and Bastion are already created. This read-only check catches that, plus missing quota, providers and permissions:
->
-> ```powershell
-> ./scripts/Test-LabPrerequisites.ps1 -SubscriptionId <subscription-id> -Location centralus -ResourceGroup <new-rg-name> -RegisterProviders
-> ```
->
-> Deploy only when it prints **READY**. `-RegisterProviders` is the only part that changes anything (it registers missing resource providers, which is free).
-
 * Azure subscription where you are **Owner** (or Contributor + User Access Administrator) on the target resource group, plus the Azure Migrate roles in [docs/00-prereqs.md](docs/00-prereqs.md).
-* **Quota:** 16 vCPUs of *Standard ESv5 Family* for the host (more if you pick a larger size) and 2 vCPUs of *Standard BS Family* for `hotel-legacy-phys` (or disable it with `deployPhysicalServer=false`).
-* Register the resource providers once per subscription:
-
-  ```powershell
-  ./scripts/Register-ResourceProviders.ps1 -SubscriptionId <subscription-id>
-  ```
-
-  (Bash: `./scripts/register-resource-providers.sh <subscription-id>`)
-* Region: a region in an **Azure Migrate project geography** that supports nested virtualization for ESv5, for example **Central US** or **West US 2**. Check that your subscription can create VMs there: `az vm list-skus -l <region> --size Standard_E16s_v5 --all -o table` must show no `NotAvailableForSubscription` restriction (many internal/MCAPS subscriptions are blocked in East US). The Catalyst project is automatically placed in Central US if the lab region doesn't support it (override with `catalystProjectLocation`).
+* **Quota:** 16 vCPUs for the host in the family of the size you pick (*Standard ESv5 Family* for the default `Standard_E16s_v5`; AMD, v6 and Lite alternatives in [00b](docs/00b-regions-and-sizes.md)) and 2 vCPUs of *Standard BS Family* for `hotel-legacy-phys` (or untick it). The preflight checks this.
+* Region: any region where the preflight prints **READY**. The Catalyst project is automatically placed in Central US if the lab region can't host it (override with `catalystProjectLocation`).
+* Resource providers and the `AllowBringYourOwnPublicIpAddress` feature: registered by the preflight `-Fix` (or run `./scripts/Register-ResourceProviders.ps1`, Bash: `./scripts/register-resource-providers.sh`).
 
 ### 2. Deploy
 
-**Option A – Deploy to Azure button:** click the button at the top, **create a new resource group in the region that passed the preflight** (the lab deploys into the resource group's region by default), and set `adminPassword`. Leave `appReleaseTag` and `_artifactsLocation` at their defaults unless you are testing a fork.
+**Option A – Deploy to Azure button:** click the button at the top. The portal form has three tabs: **Basics** (subscription, a **new resource group in the region that passed the preflight**, name prefix, admin user and password), **VM sizes** (only sizes the lab supports are listed, and the portal greys out the ones your subscription can't use in that region) and **Options** (Bastion, physical server, auto-shutdown, ...). Release pins (`appReleaseTag`, `_artifactsLocation`) are not in the form; they keep their defaults.
+
+> ⚠️ **Write down the admin password.** It is stored in the lab Key Vault, but on Microsoft internal / MCAPS subscriptions a policy turns off the vault's public access, so the portal shows *"Public network access is disabled"* (or *"The operation is not allowed by RBAC"*) when you open the secrets. You can always get it back from Cloud Shell with `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>` (it asks the host, which reaches the vault through its private endpoint). Don't use **Reset password** on the host: the nested servers keep the original password.
 
 **Option B – Azure Developer CLI:**
 
@@ -193,6 +199,7 @@ These are rough **pay-as-you-go list-price estimates** for a US region at the ti
 | Doc | Topic |
 |---|---|
 | [00-prereqs](docs/00-prereqs.md) | Roles, resource providers, Catalyst/Copilot tenant settings, region |
+| [00b-regions-and-sizes](docs/00b-regions-and-sizes.md) | Region finder, all supported host sizes (Full, AMD, v6, Lite 64 GB), quota |
 | [01-deploy](docs/01-deploy.md) | Deploy, monitor bootstrap, parameters |
 | [01b-what-happens-step-by-step](docs/01b-what-happens-step-by-step.md) | Plain-English walkthrough: every resource, every bootstrap step, how to check progress |
 | [01c-apps-and-access](docs/01c-apps-and-access.md) | Every app, server, URL and sign-in, plus one-line health checks |

@@ -1,0 +1,261 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
+  "handler": "Microsoft.Azure.CreateUIDef",
+  "version": "0.1.2-preview",
+  "parameters": {
+    "config": {
+      "basics": {
+        "description": "**ModernHotel Catalyst Lab** - a nested Hyper-V \"on-prem\" hotel estate to discover, assess, plan and migrate with Azure Catalyst.\n\nBefore you start, run the preflight in Azure Cloud Shell (Step 0 in the README): it registers the resource providers and feature flags and tells you which region and VM sizes work for your subscription. **Create a NEW resource group in the region the preflight recommends.**",
+        "location": {
+          "label": "Region",
+          "toolTip": "The lab deploys to this region. The Catalyst project goes to Central US automatically if this region cannot host projects.",
+          "resourceTypes": [
+            "Microsoft.Compute/virtualMachines",
+            "Microsoft.Network/bastionHosts"
+          ]
+        }
+      }
+    },
+    "basics": [
+      {
+        "name": "namePrefix",
+        "type": "Microsoft.Common.TextBox",
+        "label": "Name prefix",
+        "defaultValue": "mhcat",
+        "toolTip": "3-8 lowercase letters or digits, used in every resource name.",
+        "constraints": {
+          "required": true,
+          "regex": "^[a-z][a-z0-9]{2,7}$",
+          "validationMessage": "3-8 characters: lowercase letters and digits, starting with a letter."
+        }
+      },
+      {
+        "name": "adminUsername",
+        "type": "Microsoft.Common.TextBox",
+        "label": "Admin user name",
+        "defaultValue": "labadmin",
+        "toolTip": "Used on the host, every nested server and the physical server. The guides assume labadmin.",
+        "constraints": {
+          "required": true,
+          "regex": "^[a-zA-Z][a-zA-Z0-9_-]{2,19}$",
+          "validationMessage": "3-20 characters: letters, digits, _ or -, starting with a letter."
+        }
+      },
+      {
+        "name": "adminPassword",
+        "type": "Microsoft.Common.PasswordBox",
+        "label": {
+          "password": "Admin password",
+          "confirmPassword": "Confirm password"
+        },
+        "toolTip": "12+ characters with upper case, lower case, a digit and a symbol. SAVE IT: on internal/MCAPS subscriptions the portal cannot show Key Vault secrets (use scripts/Get-LabPassword.ps1 if you lose it).",
+        "constraints": {
+          "required": true,
+          "regex": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^a-zA-Z\\d]).{12,123}$",
+          "validationMessage": "12-123 characters with upper case, lower case, a digit and a symbol."
+        },
+        "options": {
+          "hideConfirmation": false
+        }
+      },
+      {
+        "name": "passwordInfo",
+        "type": "Microsoft.Common.InfoBox",
+        "options": {
+          "style": "Warning",
+          "text": "Write the password down. It is stored in the lab Key Vault, but on Microsoft internal / MCAPS subscriptions a policy blocks the portal from listing secrets. If you lose it, run scripts/Get-LabPassword.ps1 in Cloud Shell."
+        }
+      }
+    ],
+    "steps": [
+      {
+        "name": "compute",
+        "label": "VM sizes",
+        "elements": [
+          {
+            "name": "sizeInfo",
+            "type": "Microsoft.Common.InfoBox",
+            "options": {
+              "style": "Info",
+              "text": "Pick a size that shows as available. Full lab: 16+ vCPU / 128 GB (E16*, E20*, D32*). Lite lab: E8*/D16* with 64 GB - everything runs, the Catalyst appliance gets 16 GB. v6 sizes use a Gen2 + NVMe image automatically. Not sure? Run: Test-LabPrerequisites.ps1 -FindRegion",
+              "uri": "https://github.com/babson44/ModernHotel-Catalyst-Lab/blob/main/docs/00b-regions-and-sizes.md"
+            }
+          },
+          {
+            "name": "hostVmSize",
+            "type": "Microsoft.Compute.SizeSelector",
+            "label": "Hyper-V host size",
+            "toolTip": "Must support nested virtualization. Only sizes the lab supports are listed.",
+            "recommendedSizes": [
+              "Standard_E16s_v5",
+              "Standard_E16as_v5",
+              "Standard_E16s_v6",
+              "Standard_D32s_v5"
+            ],
+            "constraints": {
+              "allowedSizes": [
+                "Standard_E16s_v5",
+                "Standard_E16as_v5",
+                "Standard_E16s_v6",
+                "Standard_E16as_v6",
+                "Standard_E16ds_v5",
+                "Standard_E16ads_v5",
+                "Standard_E20s_v5",
+                "Standard_E20as_v5",
+                "Standard_D32s_v5",
+                "Standard_D32as_v5",
+                "Standard_D32s_v6",
+                "Standard_D32as_v6",
+                "Standard_E16s_v4",
+                "Standard_E16ds_v4",
+                "Standard_E16s_v3",
+                "Standard_E20ds_v5",
+                "Standard_E32s_v5",
+                "Standard_E32ds_v5",
+                "Standard_D32ds_v5",
+                "Standard_D32ads_v5",
+                "Standard_D32s_v4",
+                "Standard_D32s_v3",
+                "Standard_E8s_v5",
+                "Standard_E8as_v5",
+                "Standard_E8s_v6",
+                "Standard_E8as_v6",
+                "Standard_D16s_v5",
+                "Standard_D16as_v5",
+                "Standard_D16s_v6",
+                "Standard_D16as_v6"
+              ]
+            },
+            "osPlatform": "Windows",
+            "count": 1
+          },
+          {
+            "name": "hostDataDiskSizeGB",
+            "type": "Microsoft.Common.Slider",
+            "label": "Host data disk (GB)",
+            "min": 512,
+            "max": 4095,
+            "defaultValue": 1024,
+            "showStepMarkers": false,
+            "toolTip": "Holds the nested VHDX files, media and the appliance.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "deployPhysicalServer",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Deploy the \"physical\" server hotel-legacy-phys (agent-based migration scenario)",
+            "defaultValue": true
+          },
+          {
+            "name": "physicalServerVmSize",
+            "type": "Microsoft.Compute.SizeSelector",
+            "label": "Physical server size",
+            "visible": "[steps('compute').deployPhysicalServer]",
+            "recommendedSizes": [
+              "Standard_B2ms",
+              "Standard_B2s_v2",
+              "Standard_D2s_v5"
+            ],
+            "constraints": {
+              "allowedSizes": [
+                "Standard_B2ms",
+                "Standard_B2s",
+                "Standard_B2s_v2",
+                "Standard_B2as_v2",
+                "Standard_D2s_v5",
+                "Standard_D2as_v5",
+                "Standard_D2s_v4"
+              ]
+            },
+            "osPlatform": "Windows",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "name": "options",
+        "label": "Options",
+        "elements": [
+          {
+            "name": "autoShutdownEnabled",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Stop the VMs every day (saves cost)",
+            "defaultValue": true
+          },
+          {
+            "name": "autoShutdownTime",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Shutdown time (HHmm, 24h)",
+            "defaultValue": "1900",
+            "visible": "[steps('options').autoShutdownEnabled]",
+            "constraints": {
+              "required": true,
+              "regex": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+              "validationMessage": "Use HHmm, for example 1900."
+            }
+          },
+          {
+            "name": "autoShutdownTimeZone",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Shutdown time zone",
+            "defaultValue": "UTC",
+            "visible": "[steps('options').autoShutdownEnabled]",
+            "toolTip": "Windows time zone ID, e.g. UTC, Pacific Standard Time, W. Europe Standard Time."
+          },
+          {
+            "name": "deployBastion",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Deploy Azure Bastion (needed to reach the host unless you have other connectivity)",
+            "defaultValue": true
+          },
+          {
+            "name": "deployRecoveryVault",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Deploy a Recovery Services vault",
+            "defaultValue": true
+          },
+          {
+            "name": "peerLandingZone",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Peer the on-prem VNet with the landing zone (simulated hybrid connectivity)",
+            "defaultValue": true
+          },
+          {
+            "name": "catalystProjectLocation",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Catalyst project region (optional)",
+            "defaultValue": "",
+            "toolTip": "Leave empty: the lab region is used when it can host projects, otherwise Central US."
+          },
+          {
+            "name": "userPrincipalId",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Extra Key Vault reader object ID (optional)",
+            "defaultValue": "",
+            "toolTip": "You (the person deploying) automatically get Key Vault Secrets User. Add another user's Entra object ID only if someone else will run the lab."
+          }
+        ]
+      }
+    ],
+    "outputs": {
+      "location": "[location()]",
+      "namePrefix": "[basics('namePrefix')]",
+      "adminUsername": "[basics('adminUsername')]",
+      "adminPassword": "[basics('adminPassword')]",
+      "hostVmSize": "[steps('compute').hostVmSize]",
+      "hostDataDiskSizeGB": "[steps('compute').hostDataDiskSizeGB]",
+      "deployPhysicalServer": "[steps('compute').deployPhysicalServer]",
+      "physicalServerVmSize": "[if(steps('compute').deployPhysicalServer, steps('compute').physicalServerVmSize, 'Standard_B2ms')]",
+      "autoShutdownEnabled": "[steps('options').autoShutdownEnabled]",
+      "autoShutdownTime": "[steps('options').autoShutdownTime]",
+      "autoShutdownTimeZone": "[steps('options').autoShutdownTimeZone]",
+      "deployBastion": "[steps('options').deployBastion]",
+      "deployRecoveryVault": "[steps('options').deployRecoveryVault]",
+      "peerLandingZone": "[steps('options').peerLandingZone]",
+      "catalystProjectLocation": "[steps('options').catalystProjectLocation]",
+      "userPrincipalId": "[steps('options').userPrincipalId]"
+    }
+  }
+}

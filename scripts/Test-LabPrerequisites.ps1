@@ -1,33 +1,49 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Read-only preflight check for the ModernHotel Catalyst Lab. Run it BEFORE clicking Deploy to Azure.
+  Preflight for the ModernHotel Catalyst Lab. Run it in Azure Cloud Shell (PowerShell) BEFORE clicking Deploy to Azure.
 .DESCRIPTION
   Checks, for the chosen subscription and region:
     1. You can create role assignments (Owner, or Contributor + User Access Administrator).
-    2. The host and physical-server VM sizes are not restricted for your subscription in that region.
-    3. There is enough vCPU quota (VM family + total regional).
-    4. The Catalyst (Azure Migrate) project can live in that region (otherwise the template uses Central US).
-    5. All resource providers used by the lab and the migration journey are registered.
-    6. (Optional) The target resource group is in the same region (the template defaults to the RG's region).
-  Nothing is created or changed unless you pass -RegisterProviders.
+    2. The host and physical-server VM sizes are offered to your subscription in that region, with enough vCPU quota.
+       If not, it lists sizes that DO work there (alternatives from scripts/lab-requirements.json).
+    3. The Catalyst (Azure Migrate) project can live in that region (otherwise the template uses Central US).
+    4. Every resource provider and feature flag in scripts/lab-requirements.json is registered
+       (including Microsoft.Network/AllowBringYourOwnPublicIpAddress, required on internal/MCAPS subscriptions).
+    5. The migration-wave targets (AKS, App Service, Container Apps, SQL MI, PostgreSQL, Storage Mover, DMS) can be
+       created in the same region later (warnings only: they are deployed at wave time, not by the button).
+    6. (Optional) The target resource group is in the same region.
+  Read-only unless you pass -Fix, which registers missing providers and features (free).
+
+  -FindRegion scans several regions and ranks them, so you can pick one where everything above works.
 .EXAMPLE
-  ./scripts/Test-LabPrerequisites.ps1 -SubscriptionId <id> -Location centralus -ResourceGroup rg-hotel-lab
+  ./scripts/Test-LabPrerequisites.ps1 -Location centralus -ResourceGroup rg-hotel-lab -Fix
 .EXAMPLE
-  ./scripts/Test-LabPrerequisites.ps1 -Location westus2 -RegisterProviders
+  ./scripts/Test-LabPrerequisites.ps1 -FindRegion
+.EXAMPLE
+  ./scripts/Test-LabPrerequisites.ps1 -FindRegion -Lite -Regions westus2,swedencentral,uksouth
 #>
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Region')]
 param(
     [string]$SubscriptionId,
-    [Parameter(Mandatory)][string]$Location,
-    [string]$ResourceGroup,
+    [Parameter(ParameterSetName = 'Region', Mandatory)][string]$Location,
+    [Parameter(ParameterSetName = 'Region')][string]$ResourceGroup,
+    [Parameter(ParameterSetName = 'Find', Mandatory)][switch]$FindRegion,
+    [Parameter(ParameterSetName = 'Find')][string[]]$Regions = @(
+        'centralus', 'westus2', 'eastus2', 'northcentralus', 'westus3', 'southcentralus', 'eastus', 'canadacentral',
+        'swedencentral', 'northeurope', 'westeurope', 'uksouth', 'francecentral', 'germanywestcentral',
+        'australiaeast', 'southeastasia', 'japaneast', 'centralindia'),
     [string]$HostVmSize = 'Standard_E16s_v5',
     [string]$PhysicalServerVmSize = 'Standard_B2ms',
+    [switch]$Lite,
     [switch]$SkipPhysicalServer,
-    [switch]$RegisterProviders
+    [Alias('RegisterProviders')][switch]$Fix
 )
 $ErrorActionPreference = 'Stop'
-$Location = $Location.ToLowerInvariant().Replace(' ', '')
+$RepoRaw = 'https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/main/scripts/'
+$RequiredGroups = @('deploy', 'catalyst')
+if ($Lite -and $PSBoundParameters.Keys -notcontains 'HostVmSize') { $HostVmSize = 'Standard_E8s_v5' }
+
 $results = [System.Collections.Generic.List[object]]::new()
 function Add-Result([string]$Check, [ValidateSet('PASS', 'WARN', 'FAIL')][string]$Status, [string]$Detail) {
     $results.Add([pscustomobject]@{ Check = $Check; Status = $Status; Detail = $Detail })
@@ -37,16 +53,186 @@ function Invoke-AzJson([string[]]$AzArgs) {
     if ($LASTEXITCODE -ne 0) { return $null }
     return ($out | Out-String | ConvertFrom-Json)
 }
+function Get-LabRequirements {
+    $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'lab-requirements.json' } else { $null }
+    if ($local -and (Test-Path $local)) { return (Get-Content $local -Raw | ConvertFrom-Json) }
+    return (Invoke-RestMethod -Uri ($RepoRaw + 'lab-requirements.json') -UseBasicParsing)
+}
+function Get-RegionSkus([string]$Loc) {
+    $index = @{}
+    $skus = Invoke-AzJson @('vm', 'list-skus', '-l', $Loc, '--resource-type', 'virtualMachines', '--all', '--subscription', $script:sub)
+    foreach ($s in @($skus)) { if ($s.name -and -not $index.ContainsKey($s.name)) { $index[$s.name] = $s } }
+    return $index
+}
+function Get-RegionUsage([string]$Loc) {
+    $map = @{}
+    foreach ($u in @(Invoke-AzJson @('vm', 'list-usage', '-l', $Loc, '--subscription', $script:sub))) {
+        if ($u.name.value) { $map[$u.name.value.ToLowerInvariant()] = $u }
+    }
+    return $map
+}
+function Get-SizeInfo([hashtable]$Skus, [string]$Size) {
+    $s = $Skus[$Size]
+    if (-not $s) { return [pscustomobject]@{ Size = $Size; Offered = $false; Restricted = $false; Reason = 'not offered in this region'; Vcpu = 0; Family = '' } }
+    $blocked = @($s.restrictions | Where-Object { $_.type -eq 'Location' })
+    $vcpu = [int](($s.capabilities | Where-Object name -eq 'vCPUs').value)
+    $reason = if ($blocked) { "restricted for this subscription ($($blocked[0].reasonCode))" } else { '' }
+    return [pscustomobject]@{ Size = $Size; Offered = $true; Restricted = [bool]$blocked; Reason = $reason; Vcpu = $vcpu; Family = [string]$s.family }
+}
+function Get-FreeQuota([hashtable]$Usage, [string]$Name) {
+    $u = $Usage[$Name.ToLowerInvariant()]
+    if (-not $u) { return $null }
+    return ([int]$u.limit - [int]$u.currentValue)
+}
+# First sizes in $Candidates that are offered, unrestricted and fit in the free family + regional quota.
+function Find-UsableSizes([hashtable]$Skus, [hashtable]$Usage, [string[]]$Candidates, [int]$ExtraRegionalVcpu, [int]$Max) {
+    $found = @()
+    $regionalFree = Get-FreeQuota $Usage 'cores'
+    foreach ($c in $Candidates) {
+        $i = Get-SizeInfo $Skus $c
+        if (-not $i.Offered -or $i.Restricted) { continue }
+        $famFree = Get-FreeQuota $Usage $i.Family
+        if ($null -ne $famFree -and $famFree -lt $i.Vcpu) { continue }
+        if ($null -ne $regionalFree -and $regionalFree -lt ($i.Vcpu + $ExtraRegionalVcpu)) { continue }
+        $found += $c
+        if ($found.Count -ge $Max) { break }
+    }
+    return , $found
+}
+function Get-ProviderIndex {
+    $index = @{}
+    foreach ($p in @(Invoke-AzJson @('provider', 'list', '--subscription', $script:sub, '--expand', 'resourceTypes/locations'))) {
+        $index[$p.namespace.ToLowerInvariant()] = $p
+    }
+    return $index
+}
+function Test-ResourceTypeInRegion($ProviderIndex, [string]$Namespace, [string]$Type, [string]$Loc) {
+    $p = $ProviderIndex[$Namespace.ToLowerInvariant()]
+    if (-not $p) { return $null }
+    $rt = $p.resourceTypes | Where-Object { $_.resourceType -eq $Type } | Select-Object -First 1
+    if (-not $rt -or -not $rt.locations) { return $null }
+    $locs = @($rt.locations | ForEach-Object { $_.ToLowerInvariant().Replace(' ', '') })
+    return ($locs -contains $Loc)
+}
+function Get-PostgresRestriction([string]$Loc) {
+    $r = Invoke-AzJson @('rest', '--method', 'get', '--url', "https://management.azure.com/subscriptions/$script:sub/providers/Microsoft.DBforPostgreSQL/locations/$Loc/capabilities?api-version=2024-08-01")
+    if (-not $r) { return 'could not read capabilities' }
+    $cap = @($r.value)[0]
+    if ($cap.restricted -eq 'Enabled') { return "restricted for this subscription $($cap.reason)".Trim() }
+    $b1 = @($cap.supportedServerEditions | Where-Object name -eq 'Burstable' | ForEach-Object { $_.supportedServerSkus } | Where-Object name -eq 'Standard_B1ms')
+    if (-not $b1) { return 'Burstable Standard_B1ms not offered' }
+    return ''
+}
+function Get-SqlMiRestriction([string]$Loc) {
+    $r = Invoke-AzJson @('rest', '--method', 'get', '--url', "https://management.azure.com/subscriptions/$script:sub/providers/Microsoft.Sql/locations/$Loc/capabilities?api-version=2021-11-01", '--uri-parameters', 'include=supportedManagedInstanceVersions')
+    if (-not $r) { return 'could not read capabilities' }
+    if ($r.reason) { return ([string]$r.reason).TrimEnd('.', ' ') }
+    $gp = @($r.supportedManagedInstanceVersions | ForEach-Object { $_.supportedEditions } | Where-Object name -eq 'GeneralPurpose' |
+        ForEach-Object { $_.supportedFamilies } | Where-Object { $_.name -eq 'Gen5' -and $_.status -ne 'Disabled' })
+    if (-not $gp) { return 'General Purpose Gen5 not offered' }
+    return ''
+}
+function Get-FeatureState([string]$Namespace, [string]$Name) {
+    $s = az feature show --namespace $Namespace --name $Name --subscription $script:sub --query properties.state -o tsv 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $s) { return 'NotRegistered' }
+    return $s
+}
+function Invoke-Registration {
+    $script_ = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'Register-ResourceProviders.ps1' } else { $null }
+    if (-not $script_ -or -not (Test-Path $script_)) {
+        $script_ = Join-Path ([IO.Path]::GetTempPath()) 'Register-ResourceProviders.ps1'
+        Invoke-WebRequest -Uri ($RepoRaw + 'Register-ResourceProviders.ps1') -OutFile $script_ -UseBasicParsing
+    }
+    & $script_ -SubscriptionId $script:sub
+}
 
-if (-not (Get-Command az -ErrorAction SilentlyContinue)) { throw 'Azure CLI (az) is required: https://aka.ms/azcli' }
+if (-not (Get-Command az -ErrorAction SilentlyContinue)) { throw 'Azure CLI (az) is required: https://aka.ms/azcli (or use Azure Cloud Shell)' }
 if ($SubscriptionId) { az account set --subscription $SubscriptionId | Out-Null }
 $account = Invoke-AzJson @('account', 'show')
 if (-not $account) { throw 'Not signed in. Run: az login' }
-$sub = $account.id
-Write-Host "Subscription: $($account.name) ($sub)  Region: $Location`n"
+$script:sub = $account.id
+$req = Get-LabRequirements
+$rc = $req.regionChecks
+$hostCandidates = if ($Lite) { @($rc.liteHostSizes) } else { @($rc.hostSizes) }
+$physVcpu = if ($SkipPhysicalServer) { 0 } else { 2 }
+
+# ------------------------------------------------------------------------------------------------------------
+# -FindRegion: rank candidate regions
+# ------------------------------------------------------------------------------------------------------------
+if ($FindRegion) {
+    $profileName = if ($Lite) { 'Lite (64 GB host)' } else { 'Full (128 GB host)' }
+    Write-Host "Subscription: $($account.name) ($script:sub)  Profile: $profileName"
+    Write-Host "Scanning $($Regions.Count) regions (about 15 seconds each)...`n"
+    $providers = Get-ProviderIndex
+    $migrate = $providers['microsoft.migrate']
+    $projectRegions = @($migrate.resourceTypes | Where-Object { $_.resourceType -eq 'migrateprojects' } | ForEach-Object { $_.locations } |
+        ForEach-Object { $_.ToLowerInvariant().Replace(' ', '') })
+    $rows = @()
+    $n = 0
+    foreach ($loc in $Regions) {
+        $n++
+        $loc = $loc.ToLowerInvariant().Replace(' ', '')
+        Write-Progress -Activity 'Scanning regions' -Status $loc -PercentComplete (100 * $n / $Regions.Count)
+        $skus = Get-RegionSkus $loc
+        if ($skus.Count -eq 0) { $rows += [pscustomobject]@{ Region = $loc; Verdict = 'NO'; HostSize = '-'; Physical = '-'; Catalyst = '-'; WaveTargets = 'region not available to this subscription'; Score = 99 }; continue }
+        $usage = Get-RegionUsage $loc
+        $hostOk = Find-UsableSizes $skus $usage $hostCandidates $physVcpu 2
+        $physOk = if ($SkipPhysicalServer) { @('(skipped)') } else { Find-UsableSizes $skus $usage @($rc.physicalServerSizes) 16 1 }
+        $issues = @()
+        foreach ($t in $rc.targetVmSizes) {
+            $i = Get-SizeInfo $skus $t.size
+            if (-not $i.Offered -or $i.Restricted) { $issues += "$($t.size) ($($t.why))" }
+        }
+        foreach ($t in $rc.resourceTypes) {
+            if ((Test-ResourceTypeInRegion $providers $t.namespace $t.type $loc) -eq $false) { $issues += $t.why }
+        }
+        if (Get-PostgresRestriction $loc) { $issues += 'PostgreSQL flexible server' }
+        if (Get-SqlMiRestriction $loc) { $issues += 'SQL Managed Instance' }
+        $catalyst = if ($projectRegions -contains $loc) { 'in region' } else { 'Central US' }
+        $verdict = if ($hostOk.Count -eq 0 -or $physOk.Count -eq 0) { 'NO' } elseif ($issues.Count -eq 0) { 'BEST' } else { 'OK' }
+        $score = if ($verdict -eq 'NO') { 50 } else { $issues.Count }
+        $rows += [pscustomobject]@{
+            Region      = $loc
+            Verdict     = $verdict
+            HostSize    = if ($hostOk.Count) { $hostOk -join ', ' } else { 'none with quota' }
+            Physical    = if ($physOk.Count) { $physOk -join ', ' } else { 'none with quota' }
+            Catalyst    = $catalyst
+            WaveTargets = if ($issues.Count) { 'blocked: ' + ($issues -join '; ') } else { 'all available' }
+            Score       = $score
+        }
+    }
+    Write-Progress -Activity 'Scanning regions' -Completed
+    $ranked = @($rows | Sort-Object Score, @{ Expression = { [array]::IndexOf($Regions, $_.Region) } })
+    $ranked | Select-Object Region, Verdict, HostSize, Physical, Catalyst, WaveTargets | Format-Table -AutoSize -Wrap | Out-Host
+    $best = $ranked | Where-Object Verdict -ne 'NO' | Select-Object -First 1
+    if (-not $best) {
+        Write-Host 'No scanned region can run the lab host for this subscription. Request quota (docs/00b-regions-and-sizes.md) or try -Lite / other -Regions.' -ForegroundColor Red
+        exit 1
+    }
+    $bestHost = ($best.HostSize -split ', ')[0]
+    $bestPhys = ($best.Physical -split ', ')[0]
+    Write-Host "Recommended: region $($best.Region), hostVmSize $bestHost$(if (-not $SkipPhysicalServer) { ", physicalServerVmSize $bestPhys" })." -ForegroundColor Green
+    if ($best.Verdict -eq 'OK') { Write-Host 'Some wave targets are blocked there; those waves need another region or a quota/support request (see WaveTargets).' -ForegroundColor Yellow }
+    $cmd = "./scripts/Test-LabPrerequisites.ps1 -Location $($best.Region) -HostVmSize $bestHost -Fix"
+    if (-not $SkipPhysicalServer) { $cmd += " -PhysicalServerVmSize $bestPhys" }
+    if ($Lite) { $cmd += ' -Lite' }
+    Write-Host "Next: $cmd"
+    exit 0
+}
+
+# ------------------------------------------------------------------------------------------------------------
+# Single-region check
+# ------------------------------------------------------------------------------------------------------------
+$Location = $Location.ToLowerInvariant().Replace(' ', '')
+Write-Host "Subscription: $($account.name) ($script:sub)  Region: $Location`n"
+
+# Registration first, so the rest of the report reflects the result.
+$features = @($req.features)
+$providerList = @($req.providers)
+if ($Fix) { Invoke-Registration; Write-Host '' }
 
 # 1. Permissions
-$perms = Invoke-AzJson @('rest', '--method', 'get', '--url', "https://management.azure.com/subscriptions/$sub/providers/Microsoft.Authorization/permissions?api-version=2022-04-01")
+$perms = Invoke-AzJson @('rest', '--method', 'get', '--url', "https://management.azure.com/subscriptions/$script:sub/providers/Microsoft.Authorization/permissions?api-version=2022-04-01")
 $actions = @($perms.value | ForEach-Object { $_.actions })
 $canWrite = $actions -contains '*'
 $canAssign = ($actions | Where-Object { $_ -in '*', 'Microsoft.Authorization/*', 'Microsoft.Authorization/roleAssignments/write', 'Microsoft.Authorization/roleAssignments/*' }).Count -gt 0
@@ -54,73 +240,92 @@ if ($canWrite -and $canAssign) { Add-Result 'Permissions' 'PASS' 'Can deploy res
 elseif ($canWrite) { Add-Result 'Permissions' 'FAIL' 'Missing roleAssignments/write: add User Access Administrator (or Owner)' }
 else { Add-Result 'Permissions' 'WARN' 'No subscription-wide write found; make sure you are Owner on the target resource group' }
 
-# 2 + 3. VM size availability and quota
-$sizes = @($HostVmSize); if (-not $SkipPhysicalServer) { $sizes += $PhysicalServerVmSize }
-$usage = Invoke-AzJson @('vm', 'list-usage', '-l', $Location, '--subscription', $sub)
+# 2. VM sizes and quota
+$skus = Get-RegionSkus $Location
+$usage = Get-RegionUsage $Location
+if ($skus.Count -eq 0) { Add-Result 'Region' 'FAIL' "$Location returned no VM sizes for this subscription. Run with -FindRegion" }
+$checks = @(@{ Role = 'Host'; Size = $HostVmSize; Candidates = $hostCandidates; Param = 'hostVmSize' })
+if (-not $SkipPhysicalServer) { $checks += @{ Role = 'Physical server'; Size = $PhysicalServerVmSize; Candidates = @($rc.physicalServerSizes); Param = 'physicalServerVmSize' } }
 $needByFamily = @{}; $needTotal = 0
-foreach ($size in $sizes) {
-    $sku = Invoke-AzJson @('vm', 'list-skus', '-l', $Location, '--size', $size, '--resource-type', 'virtualMachines', '--all', '--subscription', $sub) |
-        Where-Object { $_.name -eq $size } | Select-Object -First 1
-    if (-not $sku) { Add-Result "VM size $size" 'FAIL' "Not offered in $Location"; continue }
-    $blocked = @($sku.restrictions | Where-Object { $_.type -eq 'Location' })
-    if ($blocked) { Add-Result "VM size $size" 'FAIL' "Restricted in $Location for this subscription ($($blocked[0].reasonCode)); pick another region" }
+foreach ($c in $checks) {
+    $i = Get-SizeInfo $skus $c.Size
+    $problem = ''
+    if (-not $i.Offered -or $i.Restricted) { $problem = $i.Reason }
     else {
-        $zoneNote = if ($sku.restrictions | Where-Object { $_.type -eq 'Zone' }) { ' (some zones restricted; lab is non-zonal, OK)' } else { '' }
-        Add-Result "VM size $size" 'PASS' "Available$zoneNote"
+        $needByFamily[$i.Family] = [int]$needByFamily[$i.Family] + $i.Vcpu
+        $needTotal += $i.Vcpu
+        $famFree = Get-FreeQuota $usage $i.Family
+        if ($null -ne $famFree -and $famFree -lt $needByFamily[$i.Family]) { $problem = "quota: need $($needByFamily[$i.Family]) vCPUs of $($i.Family), free $famFree" }
     }
-    $vcpu = [int](($sku.capabilities | Where-Object name -eq 'vCPUs').value)
-    $needByFamily[$sku.family] = [int]$needByFamily[$sku.family] + $vcpu
-    $needTotal += $vcpu
+    if (-not $problem) {
+        $famFree = Get-FreeQuota $usage $i.Family
+        Add-Result "$($c.Role) size $($c.Size)" 'PASS' "Available; $($i.Family) free vCPUs: $famFree"
+        continue
+    }
+    $alt = Find-UsableSizes $skus $usage $c.Candidates 0 4
+    $hint = if ($alt.Count) { "Use $($c.Param) = $($alt -join ' or ')" } else { 'No listed size works here: run with -FindRegion, or request quota (docs/00b-regions-and-sizes.md)' }
+    Add-Result "$($c.Role) size $($c.Size)" 'FAIL' "$problem. $hint"
 }
-foreach ($family in $needByFamily.Keys) {
-    $u = $usage | Where-Object { $_.name.value -eq $family }
-    if (-not $u) { Add-Result "Quota $family" 'WARN' 'Could not read quota'; continue }
-    $free = [int]$u.limit - [int]$u.currentValue
-    $status = if ($free -ge $needByFamily[$family]) { 'PASS' } else { 'FAIL' }
-    Add-Result "Quota $family" $status "Need $($needByFamily[$family]), free $free of $($u.limit)"
-}
-$total = $usage | Where-Object { $_.name.value -eq 'cores' }
-if ($total) {
-    $free = [int]$total.limit - [int]$total.currentValue
-    $status = if ($free -ge 48) { 'PASS' } elseif ($free -ge $needTotal) { 'WARN' } else { 'FAIL' }
-    Add-Result 'Quota total regional vCPUs' $status "Need $needTotal to deploy, ~48 for migration targets; free $free of $($total.limit)"
+$regionalFree = Get-FreeQuota $usage 'cores'
+$targetVcpu = 0
+foreach ($t in $rc.targetVmSizes) { $targetVcpu += (Get-SizeInfo $skus $t.size).Vcpu * [int]$t.count }
+if ($null -ne $regionalFree) {
+    $status = if ($regionalFree -ge ($needTotal + $targetVcpu)) { 'PASS' } elseif ($regionalFree -ge $needTotal) { 'WARN' } else { 'FAIL' }
+    Add-Result 'Quota total regional vCPUs' $status "Need $needTotal to deploy, +$targetVcpu later for wave targets (AKS, replication appliance); free $regionalFree"
 }
 
-# 4. Catalyst project region
-$migrate = Invoke-AzJson @('provider', 'show', '-n', 'Microsoft.Migrate', '--subscription', $sub)
+# 3. Catalyst project region
+$providers = Get-ProviderIndex
+$migrate = $providers['microsoft.migrate']
 $projectRegions = @($migrate.resourceTypes | Where-Object { $_.resourceType -eq 'migrateprojects' } | ForEach-Object { $_.locations } |
     ForEach-Object { $_.ToLowerInvariant().Replace(' ', '') })
 if (-not $projectRegions) { Add-Result 'Catalyst project region' 'WARN' 'Could not read Microsoft.Migrate regions' }
 elseif ($projectRegions -contains $Location) { Add-Result 'Catalyst project region' 'PASS' "Project is created in $Location" }
-else { Add-Result 'Catalyst project region' 'WARN' "$Location not supported for projects; template places it in Central US automatically" }
+else { Add-Result 'Catalyst project region' 'PASS' "$Location does not host projects; the template places it in Central US automatically (metadata only)" }
 
-# 5. Resource providers (keep in sync with Register-ResourceProviders.ps1)
-$providers = 'Microsoft.Migrate', 'Microsoft.OffAzure', 'Microsoft.DependencyMap', 'Microsoft.ApplicationMigration',
-    'Microsoft.DataReplication', 'Microsoft.RecoveryServices', 'Microsoft.HybridCompute', 'Microsoft.KeyVault', 'Microsoft.Compute',
-    'Microsoft.Network', 'Microsoft.Storage', 'Microsoft.OperationalInsights', 'Microsoft.Sql', 'Microsoft.DBforPostgreSQL',
-    'Microsoft.Web', 'Microsoft.App', 'Microsoft.ContainerService', 'Microsoft.ContainerRegistry', 'Microsoft.DataMigration',
-    'Microsoft.StorageMover'
-$registered = @((Invoke-AzJson @('provider', 'list', '--subscription', $sub, '--query', "[?registrationState=='Registered'].namespace")) |
-    ForEach-Object { $_.ToLowerInvariant() })
-$missing = @($providers | Where-Object { $registered -notcontains $_.ToLowerInvariant() })
-if ($missing.Count -gt 0 -and $RegisterProviders) {
-    & (Join-Path $PSScriptRoot 'Register-ResourceProviders.ps1') -SubscriptionId $sub
-    $registered = @((Invoke-AzJson @('provider', 'list', '--subscription', $sub, '--query', "[?registrationState=='Registered'].namespace")) |
-        ForEach-Object { $_.ToLowerInvariant() })
-    $missing = @($providers | Where-Object { $registered -notcontains $_.ToLowerInvariant() })
+# 4. Providers and feature flags
+$missingReq = @($providerList | Where-Object { $RequiredGroups -contains $_.group -and $providers[$_.namespace.ToLowerInvariant()].registrationState -ne 'Registered' } | ForEach-Object { $_.namespace })
+$missingOpt = @($providerList | Where-Object { $RequiredGroups -notcontains $_.group -and $providers[$_.namespace.ToLowerInvariant()].registrationState -ne 'Registered' } | ForEach-Object { $_.namespace })
+$fixHint = if ($Fix) { 'Registration can take a few minutes: re-run in 5 minutes' } else { 'Re-run with -Fix' }
+if ($missingReq.Count -eq 0) { Add-Result 'Resource providers (deploy + Catalyst)' 'PASS' 'All registered' }
+else { Add-Result 'Resource providers (deploy + Catalyst)' 'FAIL' "Not registered: $($missingReq -join ', '). $fixHint" }
+if ($missingOpt.Count -eq 0) { Add-Result 'Resource providers (waves + Foundry)' 'PASS' 'All registered' }
+else { Add-Result 'Resource providers (waves + Foundry)' 'WARN' "Not registered yet (needed later): $($missingOpt -join ', '). $fixHint" }
+foreach ($f in $features) {
+    $id = "$($f.namespace)/$($f.name)"
+    $state = Get-FeatureState $f.namespace $f.name
+    if ($state -eq 'Registered') { Add-Result "Feature $($f.name)" 'PASS' 'Registered' }
+    elseif ($state -in 'Pending', 'Registering') { Add-Result "Feature $($f.name)" 'FAIL' "$state. Approval can take from minutes to a few hours; re-run with -Fix until Registered (it then re-registers $($f.namespace))" }
+    elseif ($Fix) { Add-Result "Feature $($f.name)" 'WARN' "Could not register ($state). Only required on internal/MCAPS subscriptions; if the deployment fails with SubscriptionNotRegisteredForFeature see docs/99-troubleshooting.md" }
+    else { Add-Result "Feature $($f.name)" 'FAIL' "$state. $($f.why) Re-run with -Fix" }
 }
-if ($missing.Count -eq 0) { Add-Result 'Resource providers' 'PASS' "All $($providers.Count) registered" }
-else { Add-Result 'Resource providers' 'FAIL' "Not registered: $($missing -join ', '). Re-run with -RegisterProviders" }
+
+# 5. Migration-wave targets in the same region (deployed later; warnings only)
+$blocked = @()
+foreach ($t in $rc.targetVmSizes) {
+    $i = Get-SizeInfo $skus $t.size
+    if (-not $i.Offered -or $i.Restricted) { $blocked += "$($t.why): $($t.size) $($i.Reason)" }
+}
+foreach ($t in $rc.resourceTypes) {
+    if ((Test-ResourceTypeInRegion $providers $t.namespace $t.type $Location) -eq $false) { $blocked += "$($t.why): not offered in $Location" }
+}
+$pgIssue = Get-PostgresRestriction $Location
+if ($pgIssue) { $blocked += "PostgreSQL flexible server (Wave 1): $pgIssue" }
+$miIssue = Get-SqlMiRestriction $Location
+if ($miIssue) { $blocked += "SQL Managed Instance (Wave 2): $miIssue" }
+if ($blocked.Count -eq 0) { Add-Result 'Wave targets in this region' 'PASS' 'AKS, App Service, Container Apps, SQL MI, PostgreSQL, Storage Mover and DMS can all be created here' }
+else { Add-Result 'Wave targets in this region' 'WARN' ("The lab deploys, but these waves will be blocked here: " + ($blocked -join ' | ') + '. Run -FindRegion for a region where all are available') }
 
 # 6. Resource group region
 if ($ResourceGroup) {
-    $rg = Invoke-AzJson @('group', 'show', '-n', $ResourceGroup, '--subscription', $sub)
+    $rg = Invoke-AzJson @('group', 'show', '-n', $ResourceGroup, '--subscription', $script:sub)
     if (-not $rg) { Add-Result 'Resource group' 'PASS' "$ResourceGroup does not exist yet; create it in $Location" }
     elseif ($rg.location -eq $Location) { Add-Result 'Resource group' 'PASS' "$ResourceGroup is in $Location" }
     else { Add-Result 'Resource group' 'FAIL' "$ResourceGroup is in $($rg.location): the lab would deploy there. Use a new RG in $Location (or set the 'location' parameter)" }
 }
 
-$results | Format-Table -AutoSize -Wrap
+$results | Format-Table -AutoSize -Wrap | Out-Host
 $failed = @($results | Where-Object Status -eq 'FAIL')
 if ($failed.Count -gt 0) { Write-Host "NOT READY: fix the $($failed.Count) FAIL item(s) above before deploying." -ForegroundColor Red; exit 1 }
-Write-Host "READY: deploy to a resource group in $Location." -ForegroundColor Green
+$physNote = if ($SkipPhysicalServer) { ' and deployPhysicalServer = false' } else { ", physicalServerVmSize = $PhysicalServerVmSize" }
+Write-Host "READY: click Deploy to Azure, create a NEW resource group in $Location, and pick hostVmSize = $HostVmSize$physNote." -ForegroundColor Green

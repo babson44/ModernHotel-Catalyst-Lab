@@ -11,10 +11,12 @@
 
 ## Option A – Deploy to Azure button
 
-1. Open the repo [README](../README.md) and select **Deploy to Azure**.
-2. Choose subscription, **new** resource group (e.g. `rg-mhcat-lab`), region (see [00 §2](00-prereqs.md#2-region)).
-3. Enter `adminPassword` (keep it – it is also every guest's `labadmin` password). Leave the rest at defaults unless noted below.
-4. **Review + create**. ARM finishes in ~15–25 min; the host bootstrap continues afterwards.
+0. Run the preflight first ([README Step 0](../README.md#0-run-the-preflight-2-minutes-do-not-skip)) and deploy only when it prints **READY**.
+1. Open the repo [README](../README.md) and select **Deploy to Azure**. The portal opens a 3-tab form.
+2. **Basics:** subscription, a **new** resource group (e.g. `rg-mhcat-lab`) in the region that passed the preflight, name prefix, admin user and password. **Write the password down.** It's every server's `labadmin` password, and on MCAPS subscriptions the portal can't show it from Key Vault (see [Retrieve the password](#retrieve-the-password)).
+3. **VM sizes:** keep `Standard_E16s_v5`, or pick the size the preflight recommended. Sizes greyed out aren't available to your subscription in that region. All options: [00b](00b-regions-and-sizes.md).
+4. **Options:** Bastion, physical server, Recovery vault, peering, auto-shutdown. Defaults are fine.
+5. **Review + create**. ARM finishes in ~15–25 min; the host bootstrap continues afterwards.
 
 ## Option B – `azd up`
 
@@ -27,27 +29,27 @@ azd env set AZURE_LOCATION centralus
 azd up                                # prompts for adminPassword
 ```
 
-Optional: `azd env set userPrincipalId $(az ad signed-in-user show --query id -o tsv)` to grant yourself **Key Vault Secrets User**.
+Whoever runs the deployment automatically gets **Key Vault Secrets User** on the lab vault. To grant it to someone else as well: `azd env set userPrincipalId <their-object-id>`.
 
 ## Parameters (`infra/main.bicep`)
 
 | Parameter | Default | Notes |
 |---|---|---|
-| `location` | RG location | Catalyst geography + Esv5 capacity |
+| `location` | RG location | Any region where the preflight prints READY ([00b](00b-regions-and-sizes.md)) |
 | `namePrefix` | `mhcat` | Used in every resource name (`<prefix>` below) |
 | `adminUsername` | `labadmin` | Host, physical VM and all guests |
 | `adminPassword` | – (secure) | Stored in Key Vault as `lab-admin-password` |
-| `hostVmSize` | `Standard_E16s_v5` | 16 vCPU / 128 GB; must support nested virtualization |
+| `hostVmSize` | `Standard_E16s_v5` | 30 allowed sizes: Full (Intel, AMD, v4/v3, v6 Gen2/NVMe) and Lite 64 GB (E8/D16). See [00b](00b-regions-and-sizes.md) |
 | `hostDataDiskSizeGB` | `1024` | Becomes `F:` (VHDs, media) |
 | `autoShutdownEnabled` / `autoShutdownTime` / `autoShutdownTimeZone` | `true` / `1900` / `UTC` | Host + physical VM |
 | `deployBastion` | `true` | `bas-<prefix>` Standard, native client enabled |
 | `deployPhysicalServer` | `true` | `hotel-legacy-phys` for [06b](06b-agent-based-physical.md) |
-| `physicalServerVmSize` | `Standard_B2ms` | |
+| `physicalServerVmSize` | `Standard_B2ms` | Or `B2s`, `B2s_v2`, `B2as_v2`, `D2s_v5`, `D2as_v5`, `D2s_v4` |
 | `deployRecoveryVault` | `true` | `rsv-<prefix>` |
 | `peerLandingZone` | `true` | Peers `vnet-onprem-<prefix>` ↔ `vnet-lz-<prefix>` |
-| `appReleaseTag` | `v0.1.8` | GitHub release the guests download legacy apps from |
+| `appReleaseTag` | `v0.1.9` | GitHub release the guests download legacy apps from |
 | `_artifactsLocation` / `_artifactsLocationSasToken` | repo raw URL / empty | Only change when testing a fork |
-| `userPrincipalId` | empty | Optional KV Secrets User grant |
+| `userPrincipalId` | empty = the deployer | Gets Key Vault Secrets User on the lab vault |
 
 ## What gets deployed
 
@@ -91,11 +93,18 @@ Optional: `azd env set userPrincipalId $(az ad signed-in-user show --query id -o
 3. Logs: `C:\Lab\logs\<phase>.log` (e.g. `Media.log`).
 4. Run `Get-LabStatus.ps1` (lab scripts folder, see LAB-STATUS.md) in an elevated PowerShell – VM state, heartbeat, IP and HTTP checks.
 
-Retrieve the password any time:
+### Retrieve the password
 
-```bash
-az keyvault secret show --vault-name kv-<prefix>-<uniq> -n lab-admin-password --query value -o tsv
+It's the password you typed in the form. Lost it? From [Cloud Shell](https://shell.azure.com) (PowerShell) in the repo folder:
+
+```powershell
+./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>          # lab-admin-password
+./scripts/Get-LabPassword.ps1 -ResourceGroup <rg> -All     # + the two generated DB app passwords
 ```
+
+This always works. The host reads the vault through its private endpoint and returns the value through `az vm run-command`. You only need Contributor on the resource group, and the host must be running (the script offers to start it).
+
+`az keyvault secret show --vault-name kv-<prefix>-<uniq> -n lab-admin-password --query value -o tsv` only works if the vault's public network access is still **Enabled**. On Microsoft internal / MCAPS subscriptions a policy (`KeyVault_PublicNetwork_Modify`) disables it within minutes, and the portal's **Secrets** blade then shows *"Public network access is disabled"*. That's expected. Don't use **Reset password** on the host: the nested servers keep the original password.
 
 ### Expected result
 

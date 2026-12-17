@@ -8,7 +8,7 @@ targetScope = 'resourceGroup'
 metadata name = 'ModernHotel Catalyst Lab'
 metadata description = 'Nested Hyper-V "on-prem" hotel estate for Azure Catalyst + GitHub Copilot modernization labs.'
 
-@description('Azure region. Use a region in a US Catalyst project geography (e.g. centralus, westus2) that has Esv5 capacity.')
+@description('Azure region (taken from the resource group). Pick one where the preflight says READY: scripts/Test-LabPrerequisites.ps1 -FindRegion.')
 param location string = resourceGroup().location
 
 @minLength(3)
@@ -27,21 +27,38 @@ param adminUsername string = 'labadmin'
 @description('Admin password (12+ chars, complex). Stored in Key Vault as lab-admin-password; never written to disk in clear text.')
 param adminPassword string
 
-@description('Hyper-V host size. Must support nested virtualization and Gen1 images, with >= 128 GB RAM for the full estate + appliance. (Dv6/Ev6 are Gen2/NVMe-only and are not offered.)')
+@description('Hyper-V host size (needs nested virtualization). Full lab: 16+ vCPU / 128 GB. v6 sizes automatically use a Gen2 + NVMe image with Standard security. E8*/D16* are the Lite profile (64 GB): the Catalyst appliance then starts with 16 GB. Run scripts/Test-LabPrerequisites.ps1 -FindRegion to see which sizes have capacity and quota for you.')
 @allowed([
   'Standard_E16s_v5'
+  'Standard_E16as_v5'
+  'Standard_E16s_v6'
+  'Standard_E16as_v6'
   'Standard_E16ds_v5'
+  'Standard_E16ads_v5'
+  'Standard_E20s_v5'
+  'Standard_E20as_v5'
+  'Standard_D32s_v5'
+  'Standard_D32as_v5'
+  'Standard_D32s_v6'
+  'Standard_D32as_v6'
   'Standard_E16s_v4'
   'Standard_E16ds_v4'
   'Standard_E16s_v3'
-  'Standard_E20s_v5'
   'Standard_E20ds_v5'
   'Standard_E32s_v5'
   'Standard_E32ds_v5'
-  'Standard_D32s_v5'
   'Standard_D32ds_v5'
+  'Standard_D32ads_v5'
   'Standard_D32s_v4'
   'Standard_D32s_v3'
+  'Standard_E8s_v5'
+  'Standard_E8as_v5'
+  'Standard_E8s_v6'
+  'Standard_E8as_v6'
+  'Standard_D16s_v5'
+  'Standard_D16as_v5'
+  'Standard_D16s_v6'
+  'Standard_D16as_v6'
 ])
 param hostVmSize string = 'Standard_E16s_v5'
 
@@ -65,12 +82,15 @@ param deployBastion bool = true
 @description('Deploy the optional "physical" server hotel-legacy-phys (agent-based migration scenario).')
 param deployPhysicalServer bool = true
 
-@description('Size of the simulated physical server.')
+@description('Size of the simulated physical server (Gen1 image, 2 vCPU).')
 @allowed([
   'Standard_B2ms'
   'Standard_B2s'
+  'Standard_B2s_v2'
+  'Standard_B2as_v2'
   'Standard_D2s_v5'
   'Standard_D2as_v5'
+  'Standard_D2s_v4'
 ])
 param physicalServerVmSize string = 'Standard_B2ms'
 
@@ -84,16 +104,16 @@ param peerLandingZone bool = true
 param appReleaseRepo string = 'babson44/ModernHotel-Catalyst-Lab'
 
 @description('Release tag whose assets are installed into the nested guests.')
-param appReleaseTag string = 'v0.1.8'
+param appReleaseTag string = 'v0.1.9'
 
 @description('Base URI of the repo content used to fetch scripts (must end with /). Pinned to a release tag by default.')
-param _artifactsLocation string = 'https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.8/'
+param _artifactsLocation string = 'https://raw.githubusercontent.com/babson44/ModernHotel-Catalyst-Lab/v0.1.9/'
 
 @secure()
 @description('SAS token for _artifactsLocation (leave empty for public GitHub).')
 param _artifactsLocationSasToken string = ''
 
-@description('Optional Entra object ID of the lab user; grants Key Vault Secrets User to read lab-admin-password.')
+@description('Optional Entra object ID of the lab user; gets Key Vault Secrets User to read lab-admin-password. Leave empty to grant it to whoever runs the deployment.')
 param userPrincipalId string = ''
 
 @description('Region for the Azure Catalyst (Migrate) project. Leave empty to use the lab region when supported, otherwise Central US. The project only stores metadata, so it can live in a different region from the VMs.')
@@ -134,7 +154,7 @@ module platform 'modules/platform.bicep' = {
     migrateProjectLocation: migrateProjectLocation
     namePrefix: namePrefix
     adminPassword: adminPassword
-    userPrincipalId: userPrincipalId
+    userPrincipalId: empty(userPrincipalId) ? deployer().objectId : userPrincipalId
     deployRecoveryVault: deployRecoveryVault
     tags: tags
   }

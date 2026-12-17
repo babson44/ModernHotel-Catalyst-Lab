@@ -21,19 +21,23 @@ and why, how long each step takes, and how you check progress yourself.
 **Why:** Some regions can't create the big VM or the Catalyst project. Some subscriptions also have resource
 providers that are off. Otherwise you'd only find out halfway through the deployment.
 
-From the repo folder on your laptop (signed in with `az login`):
+In [Azure Cloud Shell](https://shell.azure.com) (PowerShell), or from the repo folder on your laptop signed in with `az login`:
 
 ```powershell
-.\scripts\Test-LabPrerequisites.ps1 -Location centralus -SubscriptionId <your-sub-id>
-# If it says providers are missing, run it again with -RegisterProviders (turns them on, free).
+git clone --depth 1 https://github.com/babson44/ModernHotel-Catalyst-Lab; cd ModernHotel-Catalyst-Lab
+./scripts/Test-LabPrerequisites.ps1 -FindRegion              # optional: which region works best for me?
+./scripts/Test-LabPrerequisites.ps1 -Location <region> -Fix  # check + register what's missing (free)
 ```
 
 It checks:
 - your permissions (you need Owner, or Contributor plus User Access Administrator)
-- that the VM sizes are allowed in the region
-- vCPU quota
+- that the host and physical-server sizes are available to your subscription in the region (and suggests alternatives if not)
+- vCPU quota, including what the wave targets will need later
 - the Catalyst project region
-- 14 resource providers
+- the resource providers and the `AllowBringYourOwnPublicIpAddress` feature flag (MCAPS subscriptions need it for the Bastion and NAT public IPs)
+- whether the wave targets (App Service, Container Apps, AKS, SQL MI, PostgreSQL, Storage Mover) can be created in the region
+
+`-Fix` registers the missing providers and the feature flag. Nothing else is changed. A feature flag can stay *Pending* for 10-15 minutes, so re-run until it says **READY**.
 
 When it says **READY**, create a **new, empty resource group in that same region**.
 
@@ -86,7 +90,7 @@ Azure builds things in "waves". Each wave starts when the things it needs are re
 | # | Resource | Name | Why it exists |
 |---|---|---|---|
 | 15 | Role assignment | Key Vault Secrets Officer → host identity | Allows the host to **read** your password and **write** the generated DB passwords. |
-| 16 | Setup extension on the host | `LabBootstrap` | Downloads the 18 lab scripts (pinned to the release tag, e.g. `v0.1.8`) to `C:\Lab\scripts`, saves settings to `C:\Lab\config.json`, creates a Windows scheduled task called **`ModernHotelLabBootstrap`** and starts it. It finishes in seconds. |
+| 16 | Setup extension on the host | `LabBootstrap` | Downloads the 18 lab scripts (pinned to the release tag, e.g. `v0.1.9`) to `C:\Lab\scripts`, saves settings to `C:\Lab\config.json`, creates a Windows scheduled task called **`ModernHotelLabBootstrap`** and starts it. It finishes in seconds. |
 
 When every row shows **Succeeded** in *Resource group → Deployments*, **Azure's part is done.**
 
@@ -360,6 +364,7 @@ and gives a one-line health check of every app.
    | Failed step | Typical cause | Fix |
    |---|---|---|
    | Secrets (HTTP 403) | Policy disabled Key Vault public access and no private endpoint | Template now creates it automatically; see doc 99 |
+   | HyperV | Host size without nested virtualization, or Hyper-V won't start on a v6 size | Redeploy with a v5/v4 size from [00b](00b-regions-and-sizes.md) |
    | Media | A Microsoft download link moved | Update the URL in `LabManifest.psd1`, then resume |
    | WaitGuests / Workloads | A server was slow on first boot | Just resume. These steps retry and skip finished work |
    | `hotel-legacy-phys`: P1 says *not a valid value for the Mode variable* | Bug in labs built before v0.1.4 | One-line fix in [99-troubleshooting.md](99-troubleshooting.md#hotel-legacy-phys-setup-fails-not-a-valid-value-for-the-mode-variable) |

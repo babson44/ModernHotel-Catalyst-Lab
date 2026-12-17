@@ -20,7 +20,7 @@
 - [01](01-deploy.md) finished – `LAB-STATUS.md` shows the `Appliance` phase ✅.
 - Catalyst project `migr-<prefix>` (or a new project in your RG) and **Azure Migrate Owner** / Contributor on it.
 - You can register Entra apps ([00](00-prereqs.md#1-azure-subscription--tenant)).
-- Password: Key Vault secret `lab-admin-password` (same for `labadmin` everywhere).
+- Password: the one you typed in the deploy form (Key Vault secret `lab-admin-password`, same for `labadmin` everywhere; recover it with `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>`).
 
 ## Lab values
 
@@ -147,7 +147,7 @@ az resource list -g <your-rg> --query "[?contains(type,'OffAzure') || contains(t
 | `pgauth` | PostgreSQL Server | `catalyst_discovery` | **the lab password** (same) | ✅ **Yes**. The deployment already created this **read-only** login on hotel-pg for you. Without this credential, PostgreSQL never shows up under **Databases**, Action center shows **91106**, and the PostgreSQL assessment in [04](04-assess-business-case.md) / [11](11-postgres-assessment.md) has nothing to assess. |
 | `sqlauth` | SQL Server authentication | – | – | ⏭️ **Skip**. Not needed, because `winguests` already gives Windows auth to SQL. (`sa` is disabled, and `hotel_app` lacks server-level rights.) |
 
-> The lab password is the one you typed in the **Deploy to Azure** form. Forgot it? It's stored in the lab Key Vault `kv-<prefix>-…` as secret **`lab-admin-password`**. Every `labadmin` account uses it: the host, the 6 guest VMs and `hotel-legacy-phys`. The `catalyst_discovery` PostgreSQL login uses it too.
+> The lab password is the one you typed in the **Deploy to Azure** form. Forgot it? It's stored in the lab Key Vault `kv-<prefix>-…` as secret **`lab-admin-password`**. Read it on the host with C1 in [01c](01c-apps-and-access.md#b-passwords-one-place-for-all-of-them), or from Cloud Shell with `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>` (the portal often can't show it on MCAPS subscriptions). Every `labadmin` account uses it: the host, the 6 guest VMs and `hotel-legacy-phys`. The `catalyst_discovery` PostgreSQL login uses it too.
 
 The *Status* column shows **Not applicable** for these non-domain credentials. That's normal: the appliance only checks them when it connects to each server.
 

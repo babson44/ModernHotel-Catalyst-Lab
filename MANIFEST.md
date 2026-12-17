@@ -21,11 +21,12 @@ infra/main.bicep                    entry point (params: hostVmSize, deployBasti
 infra/main.parameters.json          azd parameter file
 infra/modules/network.bicep         vnet-onprem (host, physical, replication, Bastion subnets) + vnet-lz (landing zone spokes) + NAT GW + peering
 infra/modules/platform.bicep        Key Vault (+ secrets), Log Analytics, Migrate project, Recovery Services vault
-infra/modules/hyperv-host.bicep     WS2022 host VM, data disk, auto-shutdown
+infra/modules/hyperv-host.bicep     WS2022 host VM, data disk, auto-shutdown (v6 sizes: Gen2 image + NVMe + Standard security)
 infra/modules/host-bootstrap.bicep  CustomScriptExtension -> scripts/host/Initialize-LabHost.ps1 -Mode Register (secrets via protectedSettings)
 infra/modules/physical-server.bicep optional hotel-legacy-phys WS2016 VM + CSE
 infra/modules/bastion.bicep         Azure Bastion (Standard)
 infra/azuredeploy.json              compiled ARM template used by the Deploy to Azure button (generated from main.bicep; CI checks it is in sync)
+infra/createUiDefinition.json       portal form for the Deploy to Azure button (Basics / VM sizes / Options; size pickers limited to the supported sizes)
 ```
 
 ### targets/ (deployed by the user at migration time)
@@ -54,7 +55,11 @@ scripts/Register-ReplicationProvider.ps1     silent Hyper-V replication provider
 scripts/Install-Collector.ps1                download/launch Catalyst Collector, export guest target CSV
 scripts/Start-Lab.ps1  scripts/Stop-Lab.ps1  ordered start/stop of nested VMs
 scripts/Start-HotelTraffic.ps1               read-only app traffic (task ModernHotelTraffic) so dependency analysis maps every tier
-scripts/Register-ResourceProviders.ps1  scripts/register-resource-providers.sh   one-time provider registration
+scripts/lab-requirements.json                single source of truth: providers, feature flags, supported VM sizes, wave-target checks
+scripts/Test-LabPrerequisites.ps1            Step 0 preflight (READY / NOT READY), -Fix registers providers + features, -FindRegion ranks regions
+scripts/Register-ResourceProviders.ps1  scripts/register-resource-providers.sh   provider + feature-flag registration (reads lab-requirements.json)
+scripts/Get-LabPassword.ps1                  read lab secrets through the host (az vm run-command) when the portal can't reach Key Vault
+scripts/ci/check-lab-sizes.py                CI: size lists in lab-requirements.json, azuredeploy.json and createUiDefinition.json must match
 ```
 
 ### app/legacy-dotnet/ (.NET Framework 4.8, packages.config, System.Web)
@@ -138,7 +143,7 @@ samples/import/rvtools-{vInfo, vHost, vDisk, vPartition, vNetwork, vMemory, vDat
 
 ### docs/
 ```text
-docs/00-prereqs.md  01-deploy.md  02-discover-appliance.md  03-discover-collector.md  03b-discover-import.md
+docs/00-prereqs.md  00b-regions-and-sizes.md  01-deploy.md  02-discover-appliance.md  03-discover-collector.md  03b-discover-import.md
 docs/04-assess-business-case.md  05-wave-planning.md  06-lift-and-shift.md  06b-agent-based-physical.md
 docs/07-sql-to-sqlmi.md  08-dotnet-to-appservice-copilot.md  09-wcf-to-aks.md  10-java-to-aca.md
 docs/11-postgres-assessment.md  12-files-to-azure-files.md  13-code-insights-modernize-cli.md
