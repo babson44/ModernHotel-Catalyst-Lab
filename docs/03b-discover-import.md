@@ -1,11 +1,16 @@
 # 03b – Import discovery (CSV, RVTools, CMDB) (Preview)
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › **3 Discover** › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **3 Discover** | 🟡 Optional · shows VMware / CMDB import | 👤 You | Can run **during the bootstrap**: it only needs the Catalyst project |
+<!-- /journey:header -->
+
 > **Goal:** simulate a VMware / CMDB-sourced estate **without VMware** by importing sample files – Catalyst template CSV, RVTools XLSX and an AI-mapped ServiceNow export with a context file.
 > **Time:** 20–30 min.
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [03 – Collector](03-discover-collector.md) | Next → | [04 – Assess](04-assess-business-case.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -76,3 +81,14 @@ Delete the import project when done – no cost.
 
 - [Import servers using a CSV file](https://learn.microsoft.com/azure/migrate/tutorial-discover-import)
 - *Import discovery – RVTools and AI-assisted mapping (preview)* – [search Learn](https://learn.microsoft.com/search/?terms=Azure%20Catalyst%20import%20RVTools)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the imported sample servers appear in the import project.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [03 – Collector](03-discover-collector.md) | 🗺️ [Journey](START-HERE.md) | [04 – Assess](04-assess-business-case.md) ➡️ |
+<!-- /journey:footer -->

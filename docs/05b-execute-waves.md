@@ -1,9 +1,21 @@
 # 05b – Execute the waves (Preview)
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟢 Required · path B · **the runbook**: the deep dives 06–12 hang off it | 👤 You + Catalyst + Copilot | Run Waves 0 and 1 while SQL MI (Wave 2) is created |
+<!-- /journey:header -->
+
 > **Goal:** take the waves you committed in [05](05-wave-planning.md) from *Pending configuration* to *Completed*, one
 > wave at a time, the way a real migration project does it.
 > **Time:** Wave 0 ≈ 1 h · Wave 1 ≈ 1–2 h · Wave 2 ≈ half a day (SQL MI creation) · Wave 3 ≈ 2 h
 > **Cost:** each wave's targets are created just before you run it. Remove them when you're done (see [Cleanup](#cleanup)).
+
+> [!NOTE]
+> **This page is the runbook: the order of work.** The deep dives (06–12) explain how to move each workload, and this
+> page sends you to them at the right moment. Overview: [How the migration guides fit together](START-HERE.md#migration-docs).
 
 ## The idea in one minute
 
@@ -42,6 +54,8 @@ Execution is **forward-only**:
 | 1 | The Hyper-V host is running | The lab **auto-shuts down the host at 19:00 UTC**. Portal → `vm-<prefix>-hv` → **Start**, then wait ~5 minutes for the nested servers. `Deploy-WaveTargets.ps1` starts it for you |
 | 2 | Catalyst project identity has the right roles | Open any wave → **Execution runs**. If a banner offers **Enable MSI**, click it: this grants *Azure Migrate Service Reader* + *Azure Migrate Execute Expert*. **Contributor** on the lab resource group is added by `Deploy-WaveTargets.ps1 -Wave 0` |
 | 3 | You have a clone of the repo and the Azure CLI | `git clone https://github.com/babson44/ModernHotel-Catalyst-Lab` → `az login` (or Azure Cloud Shell → PowerShell) |
+
+<a id="wave-0"></a>
 
 ## Wave 0 – Pilot (HotelDocs → Azure Files)
 
@@ -105,6 +119,8 @@ At the end it prints a **values table**. Keep it open.
 **0.5 Check:** storage account → **File shares → hoteldocs**. The folders and files match `\\hotel-files\HotelDocs`.
 In a real cutover you'd now point users' mapped drives at Azure Files. In the lab the source stays as it is.
 
+<a id="wave-1"></a>
+
 ## Wave 1 – Loyalty (hotel-pg → PostgreSQL flexible server, hotel-java → Container Apps)
 
 **Why together:** the loyalty app talks only to its own database (5432), so both cut over in one go.
@@ -127,6 +143,8 @@ execution. The plan stops at **Acknowledge unsupported workloads**. Acknowledge 
 | Loyalty service → Container Apps | [10](10-java-to-aca.md) (Copilot modernization) | `./scripts/Deploy-ModernApps.ps1 -ResourceGroup <rg> -App loyalty` |
 
 **1.3 Test**, then approve **Mark unsupported workloads as migrated outside the Execution Plan**. The wave completes.
+
+<a id="wave-2"></a>
 
 ## Wave 2 – Core booking (hotel-sql → SQL MI, hotel-svc → AKS, hotel-web → App Service)
 
@@ -167,6 +185,8 @@ and modernize the apps:
 
 **2.5** Recreate the app login and repoint the connection strings at SQL MI ([07 §E–F](07-sql-to-sqlmi.md)), test,
 then approve the *migrated outside the Execution Plan* step.
+
+<a id="wave-3"></a>
 
 ## Wave 3 – Rehost (hotel-legacy-phys → Azure VM, optional)
 
@@ -227,3 +247,14 @@ Deleting the whole lab resource group removes everything at once.
 - [Azure Storage Mover agent deployment](https://learn.microsoft.com/azure/storage-mover/agent-deploy)
 - [Register a Storage Mover agent](https://learn.microsoft.com/azure/storage-mover/agent-register)
 - [SQL Server to SQL MI with DMS](https://learn.microsoft.com/data-migration/sql-server/managed-instance/database-migration-service)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** every wave shows **Completed** and each app answers from Azure.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [05 – Wave planning](05-wave-planning.md) | 🗺️ [Journey](START-HERE.md) | [13 – Code insights and Modernize CLI](13-code-insights-modernize-cli.md) ➡️ |
+<!-- /journey:footer -->

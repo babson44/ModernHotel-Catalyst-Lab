@@ -1,11 +1,16 @@
 # 03 – Offline discovery with the Azure Catalyst Collector
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › **3 Discover** › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **3 Discover** | 🟡 Optional · shows offline discovery | 👤 You | Runs alongside the appliance discovery in [02](02-discover-appliance.md) |
+<!-- /journey:header -->
+
 > **Goal:** show the *offline* discovery path – the Collector inventories servers without a live connection to Azure, exports a ZIP, and you import it into a **new** Catalyst project.
 > **Time:** 30 min hands-on + ~45 min processing after import.
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [02 – Appliance](02-discover-appliance.md) | Next → | [03b – Import discovery](03b-discover-import.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -89,3 +94,14 @@ Delete the extra project when done. Remove IIS from the host if you want: `Unins
 
 - *Discover servers using the Azure Catalyst Collector* – [search Learn](https://learn.microsoft.com/search/?terms=Azure%20Catalyst%20collector%20offline%20discovery)
 - [Physical server discovery requirements](https://learn.microsoft.com/azure/migrate/migrate-support-matrix-physical)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the Collector ZIP is imported into a **second** Catalyst project and its servers show up.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [02 – Discover with the appliance](02-discover-appliance.md) | 🗺️ [Journey](START-HERE.md) | [03b – Import (optional)](03b-discover-import.md) ➡️ |
+<!-- /journey:footer -->

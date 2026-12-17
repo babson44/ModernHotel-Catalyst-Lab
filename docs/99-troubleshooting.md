@@ -1,9 +1,10 @@
 # 99 – Troubleshooting
 
-> Product: Azure Catalyst (formerly Azure Migrate). All host commands: Bastion RDP to `vm-<prefix>-hv` as `labadmin`, **elevated** PowerShell.
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+<!-- /journey:header -->
 
-| ← Back | [README](../README.md) · [Manual steps](MANUAL-STEPS.md) |
-|---|---|
+> Product: Azure Catalyst (formerly Azure Migrate). All host commands: Bastion RDP to `vm-<prefix>-hv` as `labadmin`, **elevated** PowerShell.
 
 ## Quick triage
 
@@ -351,3 +352,12 @@ Before deleting: **disable replication** for replicated items (Recovery Services
 - [Troubleshoot the appliance](https://learn.microsoft.com/azure/migrate/troubleshoot-appliance)
 - [Troubleshoot discovery](https://learn.microsoft.com/azure/migrate/troubleshoot-discovery)
 - [Troubleshoot replication](https://learn.microsoft.com/azure/migrate/troubleshoot-changed-block-tracking-replication)
+
+<!-- journey:footer -->
+
+---
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [Start here](START-HERE.md) | 🗺️ [Journey](START-HERE.md) | [Reference](reference.md) ➡️ |
+<!-- /journey:footer -->

@@ -1,11 +1,16 @@
 # 05 – Wave planning (Preview)
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › **5 Plan waves** › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **5 Plan waves** | 🟢 Required · path B | 👤 You + Catalyst | Once committed, start the Wave 2 targets: SQL MI takes 1–6 h |
+<!-- /journey:header -->
+
 > **Goal:** use the new **wave plan** experience in Azure Catalyst to sequence the Grand Azure Hotel migration so dependencies move together, then commit the waves.
 > **Time:** 20–30 min.
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [04 – Assess](04-assess-business-case.md) | Next → | [06 – Lift & shift](06-lift-and-shift.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -103,7 +108,7 @@ The easiest way in is from the assessment you built in [04](04-assess-business-c
 
 **A3.** On the **PaaS preferred** card, click **View wave plan**. The page title is **`WavePlan_asmtgrandazurehotel_PaaSPreferred`**.
 
-> **Other way in:** **Plan → Wave plan**, then choose the assessment in **Planning based on assessment** and the path in **Selected path**. These two pickers only appear **after at least one wave plan has been generated**. On a brand-new project, generate it from the assessment card first (A2), and the Wave plan tab works from then on. If you land on a page called **Create Wave** with *Add applications / Add workloads* and no assessment picker, you're on **Execute → Waves → Create wave**, which is the manual builder. See [§C option 2](#option-2-build-the-four-waves-by-hand-execute--waves--create-wave).
+> **Other way in:** **Plan → Wave plan**, then choose the assessment in **Planning based on assessment** and the path in **Selected path**. These two pickers only appear **after at least one wave plan has been generated**. On a brand-new project, generate it from the assessment card first (A2), and the Wave plan tab works from then on. If you land on a page called **Create Wave** with *Add applications / Add workloads* and no assessment picker, you're on **Execute → Waves → Create wave**, which is the manual builder. See [§C option 2](#option-2-build-the-four-waves-by-hand-execute--waves--create-wave--from-inventory).
 
 ### B. Read Catalyst's recommendation
 
@@ -217,3 +222,14 @@ No cost.
 - [Wave plan overview](https://learn.microsoft.com/azure/migrate/wave-plan-overview?view=migrate)
 - [Configure and customize a wave (execution)](https://learn.microsoft.com/azure/migrate/configure-customize-wave?view=migrate)
 - [Dependency analysis](https://learn.microsoft.com/azure/migrate/concepts-dependency-visualization)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** four waves are committed (Wave0-Pilot … Wave3-Rehost) and show **Pending configuration**.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [04 – Assess](04-assess-business-case.md) | 🗺️ [Journey](START-HERE.md) | [05b – Wave runbook](05b-execute-waves.md) ➡️ |
+<!-- /journey:footer -->

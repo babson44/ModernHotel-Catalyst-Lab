@@ -1,0 +1,109 @@
+site_name: ModernHotel Catalyst Lab
+site_description: A one-click on-premises hotel estate in Azure to discover, assess, migrate and modernize with Azure Catalyst, GitHub Copilot and Microsoft Foundry.
+site_url: https://babson44.github.io/ModernHotel-Catalyst-Lab/
+repo_url: https://github.com/babson44/ModernHotel-Catalyst-Lab
+repo_name: babson44/ModernHotel-Catalyst-Lab
+edit_uri: edit/main/docs/
+
+# The guides are written for GitHub first; this hook fixes links that leave docs/ and GitHub alerts.
+hooks:
+  - scripts/ci/mkdocs_hooks.py
+
+theme:
+  name: material
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - toc:
+      permalink: true
+      # GitHub-style heading ids, so the same #anchors work on GitHub and on the site
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+
+not_in_nav: |
+  /MANUAL-STEPS.md
+
+nav:
+  - Home: index.md
+  - Start here: START-HERE.md
+  - 1 Prepare:
+      - 00 Prerequisites: 00-prereqs.md
+      - 00b Regions and VM sizes: 00b-regions-and-sizes.md
+  - 2 Deploy:
+      - 01 Deploy: 01-deploy.md
+      - 01b What happens, step by step: 01b-what-happens-step-by-step.md
+      - 01c Apps, URLs and sign-ins: 01c-apps-and-access.md
+  - 3 Discover:
+      - 02 Appliance (required): 02-discover-appliance.md
+      - 03 Collector (optional): 03-discover-collector.md
+      - 03b Import (optional): 03b-discover-import.md
+  - 4 Assess:
+      - 04 Assess and business case: 04-assess-business-case.md
+  - 5 Plan waves:
+      - 05 Wave planning: 05-wave-planning.md
+  - 6 Migrate and modernize:
+      - 05b Wave runbook (start here): 05b-execute-waves.md
+      - Wave 0 · 12 Files → Azure Files: 12-files-to-azure-files.md
+      - Wave 1 · 11 PostgreSQL: 11-postgres-assessment.md
+      - Wave 1 · 10 Java → Container Apps: 10-java-to-aca.md
+      - Wave 2 · 07 SQL → SQL MI: 07-sql-to-sqlmi.md
+      - Wave 2 · 08 .NET → App Service: 08-dotnet-to-appservice-copilot.md
+      - Wave 2 · 09 WCF → AKS: 09-wcf-to-aks.md
+      - Wave 3 · 06b Agent-based (physical): 06b-agent-based-physical.md
+      - Any wave · 06 Agentless rehost: 06-lift-and-shift.md
+  - 7 Code and AI:
+      - 13 Code insights and Modernize CLI: 13-code-insights-modernize-cli.md
+      - 14 Foundry agent: 14-ai-agent-foundry.md
+  - Reference:
+      - Reference: reference.md
+      - 99 Troubleshooting: 99-troubleshooting.md

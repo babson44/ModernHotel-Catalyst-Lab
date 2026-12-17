@@ -1,11 +1,16 @@
 # 00 – Prerequisites
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › **1 Prepare** › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **1 Prepare** | 🟢 Required · paths A, B | 👤 You | Request quota early: increases can take hours |
+<!-- /journey:header -->
+
 > **Goal:** get your subscription, identity, quotas and workstation ready before you click **Deploy to Azure**.
 > **Time:** 20–40 min (quota increases can take longer).
 > **Product:** **Azure Catalyst** (formerly Azure Migrate). Resource providers and built-in role names still use `Microsoft.Migrate` / "Azure Migrate".
-
-| Next → | [00b – Regions, VM sizes and quota](00b-regions-and-sizes.md) |
-|---|---|
 
 > **Fastest path:** run the preflight in [Azure Cloud Shell](https://shell.azure.com) (PowerShell or Bash). It checks sections 1–4 below and fixes providers and feature flags. It takes two commands; details in [README Step 0](../README.md#0-run-the-preflight-about-5-minutes-do-not-skip).
 >
@@ -129,4 +134,13 @@ Tear down with `azd down --purge` (see [99 – cost cleanup](99-troubleshooting.
 - [ ] `az`, `azd`, `gh` ≥ 2.45, VS Code + Copilot modernization installed
 - [ ] Strong admin password chosen (12+ chars) **and written down**. It's stored in Key Vault secret `lab-admin-password`, but MCAPS policies can stop the portal from showing it (recover it with `./scripts/Get-LabPassword.ps1 -ResourceGroup <rg>`)
 
-Manual steps overview: [MANUAL-STEPS.md](MANUAL-STEPS.md).
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the preflight Step 0.2 prints **READY** and the checklist at the end of this page is ticked.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [Start here](START-HERE.md) | 🗺️ [Journey](START-HERE.md) | [00b – Regions and sizes](00b-regions-and-sizes.md) ➡️ |
+<!-- /journey:footer -->

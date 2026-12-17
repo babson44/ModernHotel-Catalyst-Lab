@@ -1,11 +1,16 @@
 # 10 – Java 8 / Tomcat loyalty app → Azure Container Apps
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟢 Deep dive for **Wave 1** · paths B, C (the code part needs no lab) | 👤 You + GitHub Copilot | The Copilot upgrade can start while the lab is still booting |
+<!-- /journey:header -->
+
 > **Goal:** use Catalyst's Java/Tomcat assessment of `hotel-java`, then let **GitHub Copilot modernization for Java** upgrade the loyalty app (Java 8 → 21, Spring Boot 2.7 → 3.x, `javax` → `jakarta`), make it passwordless to **Azure Database for PostgreSQL flexible server**, and run it on **Azure Container Apps**.
 > **Time:** 60–90 min.
 > **Product:** Azure Catalyst (formerly Azure Migrate) + GitHub Copilot modernization.
-
-| ← Prev | [09 – WCF → AKS](09-wcf-to-aks.md) | Next → | [11 – PostgreSQL](11-postgres-assessment.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -114,3 +119,14 @@ Container Apps scale to zero on the Consumption profile; delete the environment 
 - [GitHub Copilot modernization for Java](https://learn.microsoft.com/azure/developer/java/migration/migrate-github-copilot-app-modernization-for-java)
 - [Passwordless connection to PostgreSQL from Spring](https://learn.microsoft.com/azure/developer/java/spring-framework/configure-spring-data-jdbc-with-azure-postgresql)
 - [Deploy to Container Apps with `az containerapp up`](https://learn.microsoft.com/azure/container-apps/containerapp-up)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the loyalty app runs on Container Apps against the PostgreSQL flexible server.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ↩️ [Back to Wave 1](05b-execute-waves.md#wave-1) | 🗺️ [Journey](START-HERE.md) | [11 – PostgreSQL (Wave 1)](11-postgres-assessment.md) ➡️ |
+<!-- /journey:footer -->

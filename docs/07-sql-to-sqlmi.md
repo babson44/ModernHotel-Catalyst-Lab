@@ -1,11 +1,16 @@
 # 07 – SQL Server 2016 → Azure SQL Managed Instance
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟢 Deep dive for **Wave 2** · path B | 👤 You + Catalyst (DMS) | SQL MI takes 1–6 h to create: run Waves 0 and 1 meanwhile |
+<!-- /journey:header -->
+
 > **Goal:** move `HotelDb` from the out-of-support SQL Server 2016 on `hotel-sql` to **Azure SQL Managed Instance** (offline, backup/restore via Azure Database Migration Service), after comparing all SQL targets in Catalyst.
 > **Time:** 45–60 min hands-on **+ 4–6 h** for the first SQL MI deployment (start it early!).
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [06b](06b-agent-based-physical.md) | Next → | [08 – .NET → App Service](08-dotnet-to-appservice-copilot.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -48,7 +53,7 @@ Parameter names: see [targets/README.md](../targets/README.md). ⚠️ First MI 
 
 ### B. Compare targets in Catalyst
 
-From [04 §C](04-assess-business-case.md#c-azure-sql-assessment) open the Azure SQL assessment (*Recommended*):
+From [04 §D](04-assess-business-case.md#d-read-the-assessment) open the Azure SQL assessment (*Recommended*):
 
 | Target | Pros for HotelDb | Cons |
 |---|---|---|
@@ -111,3 +116,14 @@ Delete the SQL MI (`az sql mi delete`) and the DMS + storage account. Deleting t
 - [DMS: SQL Server → SQL MI offline (portal)](https://learn.microsoft.com/azure/dms/tutorial-sql-server-managed-instance-offline-ads)
 - [Azure SQL assessment in Catalyst](https://learn.microsoft.com/azure/migrate/concepts-azure-sql-assessment-calculation)
 - [SQL MI quickstart (deployment time)](https://learn.microsoft.com/azure/azure-sql/managed-instance/instance-create-quickstart)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** `HotelDb` is online on SQL MI and the hotel app reads from it.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ↩️ [Back to Wave 2](05b-execute-waves.md#wave-2) | 🗺️ [Journey](START-HERE.md) | [08 – .NET → App Service (Wave 2)](08-dotnet-to-appservice-copilot.md) ➡️ |
+<!-- /journey:footer -->

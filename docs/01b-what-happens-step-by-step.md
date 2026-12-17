@@ -1,5 +1,13 @@
 # 01b – What happens when you click "Deploy to Azure" (step by step)
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › **2 Deploy** › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **2 Deploy** | 📖 Recommended reading while the bootstrap runs | ⚙️ Automated (you watch) | [See the list](START-HERE.md#while-you-wait) |
+<!-- /journey:header -->
+
 This page explains in plain English everything the lab does, in the order it happens. It covers what gets created
 and why, how long each step takes, and how you check progress yourself.
 
@@ -409,13 +417,17 @@ More in [99-troubleshooting.md](99-troubleshooting.md).
 
 ## I. Then: the Azure Catalyst journey (manual, at your pace)
 
-| Order | Doc | What you do |
-|---|---|---|
-| 1 | [02-discover-appliance](02-discover-appliance.md) | Open `azmigrate-appliance`, paste the project key from `migr-mhcat`, add the Hyper-V host + guest credentials → discovery starts |
-| 2 | [03](03-discover-collector.md) / [03b](03b-discover-import.md) | Optional: Collector or CSV import (RVTools/CMDB) |
-| 3 | [04](04-assess-business-case.md) | Assessments + business case |
-| 4 | [05](05-wave-planning.md) | Group servers into migration waves |
-| 5 | [06](06-lift-and-shift.md) / [06b](06b-agent-based-physical.md) | Lift-and-shift Hyper-V VMs; agent-based migration of the physical server |
-| 6 | [07](07-sql-to-sqlmi.md) → [12](12-files-to-azure-files.md) | Modernize: SQL MI, App Service (.NET + Copilot), AKS (WCF), Container Apps (Java), PostgreSQL, Azure Files |
-| 7 | [13](13-code-insights-modernize-cli.md) | Code insights with the Modernize CLI |
-| 8 | [14](14-ai-agent-foundry.md) | Add the AI agent in Microsoft Foundry |
+Your lab is ready. From here, follow **[Start here](START-HERE.md)**: pick a [path](START-HERE.md#pick-your-path), then
+work through stages 3 → 7. The next page is [02 – Discover with the appliance](02-discover-appliance.md). The steps
+that need a person are in the [checklist](START-HERE.md#checklist).
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** every check in [section F](#f-how-you-know-its-100-done) passes.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [01 – Deploy](01-deploy.md) | 🗺️ [Journey](START-HERE.md) | [01c – Apps, URLs and sign-ins](01c-apps-and-access.md) ➡️ |
+<!-- /journey:footer -->

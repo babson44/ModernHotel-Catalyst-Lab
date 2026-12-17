@@ -1,11 +1,16 @@
 # 08 – ASP.NET MVC 5 (.NET Framework 4.8) → App Service with GitHub Copilot modernization
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟢 Deep dive for **Wave 2** · paths B, C (the code part needs no lab) | 👤 You + GitHub Copilot | The Copilot upgrade can start while the lab is still booting |
+<!-- /journey:header -->
+
 > **Goal:** use the Catalyst **web app assessment** of `hotel-web`, then let **GitHub Copilot modernization** upgrade `HotelLegacy.Web` from .NET Framework 4.8 / MVC 5 to **.NET 10**, following the company **rulebook** and custom **skills**, and deploy to **App Service**. Alternative: lift-and-improve to **App Service Managed Instance** without code changes.
 > **Time:** 60–90 min.
 > **Product:** Azure Catalyst (formerly Azure Migrate) + GitHub Copilot modernization.
-
-| ← Prev | [07 – SQL MI](07-sql-to-sqlmi.md) | Next → | [09 – WCF → AKS](09-wcf-to-aks.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -18,7 +23,7 @@
 
 ## Prerequisites
 
-- Discovery + web app assessment ([02](02-discover-appliance.md), [04 §D](04-assess-business-case.md#d-web-app-assessment)).
+- Discovery + web app assessment ([02](02-discover-appliance.md), [04 §D](04-assess-business-case.md#d-read-the-assessment)).
 - VS Code, GitHub Copilot, **GitHub Copilot modernization** extension, .NET 10 SDK ([00](00-prereqs.md#5-workstation-tools)).
 - A fork/clone of this repo; source in **`app/legacy-dotnet`**. Reference "after" result: **`app/modern`**.
 - Optional: SQL MI from [07](07-sql-to-sqlmi.md) (otherwise the modernized app can run in `Xml` mode / local DB for the demo).
@@ -127,3 +132,14 @@ Delete the App Service plan (Pv4 Managed Instance plans are relatively expensive
 - [GitHub Copilot modernization for .NET – overview](https://learn.microsoft.com/dotnet/azure/migration/appmod/overview) · [Quickstart](https://learn.microsoft.com/dotnet/azure/migration/appmod/quickstart) · [Deploy to Azure](https://learn.microsoft.com/dotnet/azure/migration/appmod/deploy)
 - [Managed Instance on Azure App Service](https://learn.microsoft.com/azure/app-service/overview-managed-instance) *(verified)*
 - [Web app assessment in Catalyst](https://learn.microsoft.com/azure/migrate/concepts-azure-webapps-assessment-calculation)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the upgraded web app runs on App Service.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ↩️ [Back to Wave 2](05b-execute-waves.md#wave-2) | 🗺️ [Journey](START-HERE.md) | [09 – WCF → AKS (Wave 2)](09-wcf-to-aks.md) ➡️ |
+<!-- /journey:footer -->

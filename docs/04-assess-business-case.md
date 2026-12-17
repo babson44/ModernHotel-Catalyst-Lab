@@ -1,5 +1,13 @@
 # 04 – Assess & build the business case
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › **4 Assess** › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **4 Assess** | 🟢 Required · paths A, B (path A ends here) | 👤 You + Catalyst | For performance-based sizing let discovery run ≥ 1 day; do path C meanwhile |
+<!-- /journey:header -->
+
 > **Goal:** turn discovery into decisions:
 > - group the six guests into one **application** (`GrandAzureHotel`)
 > - run **one assessment** that covers the servers, SQL Server, web apps and PostgreSQL
@@ -8,9 +16,6 @@
 >
 > **Time:** 45–60 min of clicking. Assessments compute in minutes. For performance-based sizing and the business case, Microsoft recommends **at least 1 day** of collected data.
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [02](02-discover-appliance.md) / [03b](03b-discover-import.md) | Next → | [05 – Wave planning](05-wave-planning.md) |
-|---|---|---|---|
 
 ## Is this the right next step?
 
@@ -296,3 +301,14 @@ Applications, assessments and business cases have no cost.
 - [Assess PostgreSQL workloads (preview)](https://learn.microsoft.com/azure/migrate/tutorial-assess-postgresql?view=migrate)
 - [Build a business case](https://learn.microsoft.com/azure/migrate/how-to-build-a-business-case?view=migrate)
 - [SQL Server 2016 lifecycle](https://learn.microsoft.com/lifecycle/products/sql-server-2016) · [Windows Server 2016 lifecycle](https://learn.microsoft.com/lifecycle/products/windows-server-2016)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** `GrandAzureHotel` has an assessment and a business case that flags the **end-of-support** servers.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [03b – Import](03b-discover-import.md) | 🗺️ [Journey](START-HERE.md) | [05 – Wave planning](05-wave-planning.md) ➡️ |
+<!-- /journey:footer -->

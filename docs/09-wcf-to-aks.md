@@ -1,11 +1,16 @@
 # 09 – WCF service → AKS (CoreWCF or ASP.NET Core Web API)
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟢 Deep dive for **Wave 2** · paths B, C (the code part needs no lab) | 👤 You + GitHub Copilot | AKS takes ~10 min to create: start the Copilot upgrade meanwhile |
+<!-- /journey:header -->
+
 > **Goal:** modernize `HotelLegacy.Services` (WCF on .NET Framework 4.8, IIS) with GitHub Copilot, containerize it, and run it on **AKS** with images in **ACR**.
 > **Time:** 60–90 min (+ ~10 min AKS deployment).
 > **Product:** Azure Catalyst (formerly Azure Migrate) + GitHub Copilot modernization.
-
-| ← Prev | [08 – .NET → App Service](08-dotnet-to-appservice-copilot.md) | Next → | [10 – Java → ACA](10-java-to-aca.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -183,3 +188,14 @@ If the pods keep restarting, the database user above is usually missing or SQL M
 - [GitHub Copilot modernization for .NET](https://learn.microsoft.com/dotnet/azure/migration/appmod/overview)
 - [CoreWCF](https://github.com/CoreWCF/CoreWCF) · [Migrate WCF to CoreWCF](https://learn.microsoft.com/dotnet/core/porting/upgrade-assistant-wcf) (verify)
 - [AKS quickstart](https://learn.microsoft.com/azure/aks/learn/quick-kubernetes-deploy-cli) · [ACR build](https://learn.microsoft.com/azure/container-registry/container-registry-quickstart-task-cli)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the hotel API runs on AKS behind the internal load balancer.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ↩️ [Back to Wave 2](05b-execute-waves.md#wave-2) | 🗺️ [Journey](START-HERE.md) | [10 – Java → Container Apps (Wave 1)](10-java-to-aca.md) ➡️ |
+<!-- /journey:footer -->

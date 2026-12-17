@@ -1,5 +1,13 @@
 # 01c – Your apps: what runs where, URLs, and how to sign in
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › **2 Deploy** › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **2 Deploy** | 📖 Reference: keep it open for the rest of the lab | 👤 You | – |
+<!-- /journey:header -->
+
 Read this after [01b](01b-what-happens-step-by-step.md) section F says everything is **done**. It lists every app in the lab,
 the server it runs on, the URLs to open, and how to sign in. Every command is **one line**, so it pastes cleanly through
 Bastion. They are all safe to re-run. The only ones that change anything are C3/C3b (which set up a browser) and the `net use` line
@@ -341,4 +349,13 @@ $r=Invoke-WebRequest http://localhost/health -UseBasicParsing; $b=$r.Content; if
 | hotel-legacy-phys | Azure VM (agent-based) | [06b](06b-agent-based-physical.md) |
 | Modernized hotel API | Foundry AI agent on top | [14](14-ai-agent-foundry.md) |
 
-Next step: [02 – discover with the appliance](02-discover-appliance.md).
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** you can open every hotel app from the Hyper-V host and you know where each password is.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [01b – What happens, step by step](01b-what-happens-step-by-step.md) | 🗺️ [Journey](START-HERE.md) | [02 – Discover with the appliance](02-discover-appliance.md) ➡️ |
+<!-- /journey:footer -->

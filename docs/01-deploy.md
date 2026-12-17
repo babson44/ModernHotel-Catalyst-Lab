@@ -1,13 +1,18 @@
 # 01 – Deploy the lab
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › **2 Deploy** › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **2 Deploy** | 🟢 Required · paths A, B | 👤 You click (10 min), ⚙️ Azure builds (2–3 h) | [Plenty](START-HERE.md#while-you-wait): Copilot code upgrades (path C), [03b](03b-discover-import.md) import, Foundry project |
+<!-- /journey:header -->
+
 > New to the lab? Read [01b - What happens step by step](01b-what-happens-step-by-step.md) for a plain-English walkthrough of every resource and bootstrap step.
 
 > **Goal:** deploy the Grand Azure Hotel "on-premises" estate (nested Hyper-V host + 6 guests + Catalyst appliance) and the empty landing zone.
 > **Time:** ~10 min of clicks, then **2–3 h** of unattended bootstrap (media downloads include the ~7.5 GB appliance VHD).
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [00 – Prerequisites](00-prereqs.md) | Next → | [02 – Discover with the appliance](02-discover-appliance.md) |
-|---|---|---|---|
 
 ## Option A – Deploy to Azure button
 
@@ -138,3 +143,14 @@ Quick checks from the host:
 - [Esv5 series (Nested virtualization: Supported)](https://learn.microsoft.com/azure/virtual-machines/ev5-esv5-series)
 - [Azure Bastion native client](https://learn.microsoft.com/azure/bastion/connect-vm-native-client-windows)
 - [Auto-shutdown for VMs](https://learn.microsoft.com/azure/virtual-machines/auto-shutdown-vm)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** `C:\Lab\LAB-STATUS.md` on the host shows every phase done, ending with **Finalize**.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [00b – Regions and sizes](00b-regions-and-sizes.md) | 🗺️ [Journey](START-HERE.md) | [01b – What happens, step by step](01b-what-happens-step-by-step.md) ➡️ |
+<!-- /journey:footer -->

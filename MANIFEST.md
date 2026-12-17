@@ -2,13 +2,13 @@
 
 This file lists every file in the lab and what has and has **not** been validated yet.
 
-> **v0.1 status:** Bicep compiles and lints cleanly; the legacy .NET 4.8, legacy Java 8 and modern .NET 10 apps all build (and Java tests pass) in GitHub Actions. Host/guest scripts have passed static analysis only; **no end-to-end deployment has been run yet**.
+> **Current status:** Bicep compiles and lints cleanly; the legacy .NET 4.8, legacy Java 8 and modern .NET 10 apps all build (and Java tests pass) in GitHub Actions. The lab has been **deployed end to end on real subscriptions**: the host bootstrap, the six nested servers, appliance discovery, assessment, business case and wave planning (stages 1–5) all work. **Wave execution (stage 6) is being validated wave by wave.** The detailed table below still records the original v0.1 review and is kept for history.
 
 ## File list (repo paths)
 
 ### Root
 ```text
-README.md                 rewritten; Deploy to Azure + Visualize buttons, architecture (mermaid), cost, scenarios, docs index, Impact
+README.md                 Deploy to Azure, architecture images, lab journey + paths, preflight (Step 0), deploy, short cost, Impact
 MANIFEST.md               this file
 .gitignore                ignores _import/, bin/obj, target/, .azure/, .env, dist/, *.tmp ...
 .gitattributes            *.sh -> LF (required for Linux guests), *.ps1 -> CRLF
@@ -147,7 +147,9 @@ docs/00-prereqs.md  00b-regions-and-sizes.md  01-deploy.md  02-discover-applianc
 docs/04-assess-business-case.md  05-wave-planning.md  06-lift-and-shift.md  06b-agent-based-physical.md
 docs/07-sql-to-sqlmi.md  08-dotnet-to-appservice-copilot.md  09-wcf-to-aks.md  10-java-to-aca.md
 docs/11-postgres-assessment.md  12-files-to-azure-files.md  13-code-insights-modernize-cli.md
-docs/14-ai-agent-foundry.md  99-troubleshooting.md  MANUAL-STEPS.md
+docs/14-ai-agent-foundry.md  99-troubleshooting.md  MANUAL-STEPS.md (stub)
+docs/START-HERE.md (journey hub)  reference.md  index.md (docs-site home)  01b-what-happens-step-by-step.md  01c-apps-and-access.md  05b-execute-waves.md
+mkdocs.yml  scripts/ci/update-docs-nav.py  scripts/ci/mkdocs_hooks.py  .github/workflows/docs.yml  (docs site)
 ```
 
 ## Validation status

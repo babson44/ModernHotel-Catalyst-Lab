@@ -1,11 +1,16 @@
 # 11 – PostgreSQL assessment & migration (Preview)
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟢 Deep dive for **Wave 1** · path B | 👤 You + Catalyst | – |
+<!-- /journey:header -->
+
 > **Goal:** assess `hotel-pg` (PostgreSQL 14) with Catalyst's **PostgreSQL assessment (preview)**, deploy **Azure Database for PostgreSQL flexible server**, and move the `loyalty` database.
 > **Time:** 30–45 min.
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [10 – Java → ACA](10-java-to-aca.md) | Next → | [12 – Files → Azure Files](12-files-to-azure-files.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -100,3 +105,14 @@ Then connect the loyalty app with managed identity ([10 §C](10-java-to-aca.md#c
 - [Assess PostgreSQL workloads (preview)](https://learn.microsoft.com/azure/migrate/tutorial-assess-postgresql?view=migrate) · [PostgreSQL least-privilege account](https://learn.microsoft.com/azure/migrate/postgresql-least-privilege-configuration?view=migrate)
 - [Migration service in Azure Database for PostgreSQL](https://learn.microsoft.com/azure/postgresql/migrate/migration-service/overview-migration-service-postgresql)
 - [Microsoft Entra authentication for PostgreSQL flexible server](https://learn.microsoft.com/azure/postgresql/flexible-server/concepts-azure-ad-authentication)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the `loyalty` database is restored on the flexible server and the loyalty app uses it.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ↩️ [Back to Wave 1](05b-execute-waves.md#wave-1) | 🗺️ [Journey](START-HERE.md) | [12 – Files → Azure Files (Wave 0)](12-files-to-azure-files.md) ➡️ |
+<!-- /journey:footer -->

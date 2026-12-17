@@ -1,11 +1,16 @@
 # 06 – Lift & shift: Hyper-V → Azure VMs (agentless)
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟡 Optional deep dive · agentless rehost of any nested server | 👤 You + Catalyst (replication) | Initial replication takes 1–3 h: modernize the apps meanwhile |
+<!-- /journey:header -->
+
 > **Goal:** replicate the nested Hyper-V guests to Azure with **agentless Hyper-V migration**, run a **test migration** into an isolated subnet, then migrate – optionally to **Trusted Launch** or **Confidential VM** targets.
 > **Time:** 30 min hands-on + 1–3 h initial replication (depends on guest disk sizes and NAT gateway throughput).
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [05 – Waves](05-wave-planning.md) | Next → | [06b – Agent-based](06b-agent-based-physical.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -156,3 +161,14 @@ It runs silently: `AzureSiteRecoveryProvider.exe /q /x:…` → `setupdr.exe /i`
 - [Hyper-V migration support matrix](https://learn.microsoft.com/azure/migrate/migrate-support-matrix-hyper-v-migration)
 - [Hyper-V migration architecture](https://learn.microsoft.com/azure/migrate/hyper-v-migration-architecture)
 - [Trusted Launch](https://learn.microsoft.com/azure/virtual-machines/trusted-launch) · [Confidential VMs](https://learn.microsoft.com/azure/confidential-computing/confidential-vm-overview)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** a test migration boots in `snet-test-migration`, then the migrated VM runs in `snet-migrated-vms`.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ↩️ [Back to the runbook](05b-execute-waves.md) | 🗺️ [Journey](START-HERE.md) | [06b – Agent-based (Wave 3)](06b-agent-based-physical.md) ➡️ |
+<!-- /journey:footer -->

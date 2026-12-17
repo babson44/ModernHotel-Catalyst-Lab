@@ -1,11 +1,16 @@
 # 13 – Code insights & the Modernize CLI
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › **7 Code and AI**</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **7 Code and AI** | 🟢 Path C · Part 1 needs discovery, Parts 2–3 need only the code | 👤 You + GitHub Copilot | Parts 2–3 can run while the lab boots |
+<!-- /journey:header -->
+
 > **Goal:** connect application **code** to the Catalyst inventory (**code insights**), and drive modernization at portfolio scale with the **Modernize CLI** / Copilot CLI agent, governed by a **rulebook** and **custom skills**.
 > **Time:** 45–60 min.
 > **Product:** Azure Catalyst (formerly Azure Migrate) + GitHub Copilot modernization.
-
-| ← Prev | [12 – Files](12-files-to-azure-files.md) | Next → | [14 – Foundry agent](14-ai-agent-foundry.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -104,3 +109,14 @@ Delete the temporary branches/issues; no Azure cost.
 
 - *Add code insights by using GitHub Copilot modernization (preview)* – [search Learn](https://learn.microsoft.com/search/?terms=Add%20code%20insights%20GitHub%20Copilot%20modernization)
 - *Quickstart: Install and use the GitHub Copilot modernization agent* – [search Learn](https://learn.microsoft.com/search/?terms=Install%20and%20use%20the%20GitHub%20Copilot%20modernization%20agent)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** Catalyst shows **code insights** for the hotel apps and the Modernize CLI ran with the company rulebook.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [05b – Wave runbook](05b-execute-waves.md) | 🗺️ [Journey](START-HERE.md) | [14 – Foundry agent](14-ai-agent-foundry.md) ➡️ |
+<!-- /journey:footer -->

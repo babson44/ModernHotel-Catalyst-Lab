@@ -1,10 +1,15 @@
 # 00b – Regions, VM sizes and quota
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › **1 Prepare** › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **1 Prepare** | 🟡 Only if Step 0.1 finds no BEST region, or you want another size | 👤 You | – |
+<!-- /journey:header -->
+
 > **Goal:** pick a region and a Hyper-V host size that your subscription can actually use, before you deploy.
 > **Time:** 5 min (quota increases can take longer).
-
-| ← Back | [00 – Prerequisites](00-prereqs.md) | Next → | [01 – Deploy the lab](01-deploy.md) |
-|---|---|---|---|
 
 The lab isn't tied to one region or one VM size. What limits you is your **subscription**: some sizes are blocked in some regions (`NotAvailableForSubscription`), a region may be out of capacity, or you may not have enough vCPU quota. Microsoft internal / MCAPS subscriptions are often blocked in East US and East US 2.
 
@@ -86,4 +91,13 @@ az vm list-skus -l <region> --size Standard_E16 --all -o table   # restrictions 
 | `MissingSubscriptionRegistration` | Same, `-Fix` registers the providers. |
 | `RequestDisallowedByPolicy` | An organisation policy blocks a resource or region. The error names the policy; choose another region or ask your admin. |
 
-Next: [01 – Deploy the lab](01-deploy.md).
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** you have a **region**, a **host VM size** and a **physical server size** that print **READY**.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [00 – Prerequisites](00-prereqs.md) | 🗺️ [Journey](START-HERE.md) | [01 – Deploy](01-deploy.md) ➡️ |
+<!-- /journey:footer -->

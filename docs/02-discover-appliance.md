@@ -1,11 +1,16 @@
 # 02 – Discover with the Hyper-V appliance
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › **3 Discover** › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **3 Discover** | 🟢 Required · paths A, B | 👤 You (30–45 min), then ⚙️ the appliance collects data | Data fills in over hours: do [03b](03b-discover-import.md), [13 Part 2](13-code-insights-modernize-cli.md#part-2--modernize-cli) or path C |
+<!-- /journey:header -->
+
 > **Goal:** register the pre-imported Azure Catalyst appliance, point it at the Hyper-V host, and run agentless discovery: inventory, software inventory, SQL Server, web apps (IIS/Tomcat), PostgreSQL and dependency analysis.
 > **Time:** 30–45 min hands-on + 1–24 h for discovery data to fill in (servers appear in ~15 min; software inventory/SQL/web apps within a few hours; dependency data grows over time).
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [01 – Deploy](01-deploy.md) | Next → | [03 – Collector](03-discover-collector.md) / [04 – Assess](04-assess-business-case.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -205,3 +210,14 @@ No Azure cost for discovery. Keep the appliance running while you want continuou
 - [Discover software inventory, SQL and web apps](https://learn.microsoft.com/azure/migrate/how-to-discover-applications)
 - [Dependency analysis](https://learn.microsoft.com/azure/migrate/concepts-dependency-visualization)
 - Appliance VHD (Hyper-V): https://go.microsoft.com/fwlink/?linkid=2191848 · script installer: https://go.microsoft.com/fwlink/?linkid=2191847
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the six hotel servers appear in Catalyst → **Discover**, and software inventory, SQL, web apps and dependencies start filling in.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [01c – Apps, URLs and sign-ins](01c-apps-and-access.md) | 🗺️ [Journey](START-HERE.md) | [03 – Collector (optional)](03-discover-collector.md) ➡️ |
+<!-- /journey:footer -->

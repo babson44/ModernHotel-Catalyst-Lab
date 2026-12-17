@@ -1,11 +1,16 @@
 # 06b – Agent-based migration of a "physical" server
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟢 Deep dive for **Wave 3** · path B | 👤 You + Catalyst (replication) | Replication takes 1–3 h: work on [14](14-ai-agent-foundry.md) meanwhile |
+<!-- /journey:header -->
+
 > **Goal:** demonstrate **agent-based** migration (replication appliance + Mobility service) using `hotel-legacy-phys`, the legacy reporting server.
 > **Time:** 60–90 min hands-on + replication time.
 > **Product:** Azure Catalyst (formerly Azure Migrate).
-
-| ← Prev | [06 – Lift & shift](06-lift-and-shift.md) | Next → | [07 – SQL → SQL MI](07-sql-to-sqlmi.md) |
-|---|---|---|---|
 
 > ⚠️ **Honesty note.** `hotel-legacy-phys` is an **Azure VM pretending to be a physical server**. Catalyst's documented agent-based scope is **on-premises physical servers and other clouds (AWS, GCP, …)** – migrating an Azure VM this way is a **lab simulation** only. Recommended demo endings:
 > 1. Stop at **"replication healthy + test migration"**, or
@@ -168,3 +173,14 @@ Healthy agent-based replication and a successful test migration, showing the sam
 - [Migrate physical / other-cloud servers (agent-based)](https://learn.microsoft.com/azure/migrate/tutorial-migrate-physical-virtual-machines?view=migrate)
 - [Replication appliance requirements](https://learn.microsoft.com/azure/migrate/migrate-replication-appliance)
 - [Agent-based migration architecture](https://learn.microsoft.com/azure/migrate/agent-based-migration-architecture)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** replication is healthy and the test migration succeeded (cutover optional).
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ↩️ [Back to Wave 3](05b-execute-waves.md#wave-3) | 🗺️ [Journey](START-HERE.md) | [07 – SQL → SQL MI (Wave 2)](07-sql-to-sqlmi.md) ➡️ |
+<!-- /journey:footer -->

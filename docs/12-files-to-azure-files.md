@@ -1,11 +1,16 @@
 # 12 – SMB file share → Azure Files with Azure Storage Mover
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › **6 Migrate** › [7 Code and AI](13-code-insights-modernize-cli.md)</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **6 Migrate** | 🟢 Deep dive for **Wave 0** · path B | 👤 You + Catalyst (Storage Mover) | – |
+<!-- /journey:header -->
+
 > **Goal:** move `\\hotel-files\HotelDocs` to an **Azure file share** using **Azure Storage Mover**, with the agent running as a VM on the lab's Hyper-V host.
 > **Time:** 45–60 min.
 > **Product:** Azure Catalyst (formerly Azure Migrate) + Azure Storage Mover.
-
-| ← Prev | [11 – PostgreSQL](11-postgres-assessment.md) | Next → | [13 – Code insights & Modernize CLI](13-code-insights-modernize-cli.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -104,3 +109,14 @@ From hotel-files (outbound 445 permitted through the NAT gateway): mount the sha
 - [Register an agent](https://learn.microsoft.com/azure/storage-mover/agent-register)
 - [Storage Mover overview](https://learn.microsoft.com/azure/storage-mover/service-overview)
 - [Create an SMB Azure file share](https://learn.microsoft.com/azure/storage/files/storage-how-to-create-file-share)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the `hoteldocs` share in Azure matches `\\hotel-files\HotelDocs`.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ↩️ [Back to Wave 0](05b-execute-waves.md#wave-0) | 🗺️ [Journey](START-HERE.md) | [13 – Code insights and Modernize CLI](13-code-insights-modernize-cli.md) ➡️ |
+<!-- /journey:footer -->

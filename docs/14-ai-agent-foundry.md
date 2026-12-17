@@ -1,11 +1,16 @@
 # 14 – "Grand Azure Concierge": a Foundry agent over the modernized hotel API
 
+<!-- journey:header -->
+<sub>🗺️ [Journey](START-HERE.md) › [1 Prepare](00-prereqs.md) › [2 Deploy](01-deploy.md) › [3 Discover](02-discover-appliance.md) › [4 Assess](04-assess-business-case.md) › [5 Plan waves](05-wave-planning.md) › [6 Migrate](05b-execute-waves.md) › **7 Code and AI**</sub>
+
+| Stage | Needed for | Who | ⏳ Meanwhile you can |
+|---|---|---|---|
+| **7 Code and AI** | 🟢 Path D · needs the modern API in Azure (from Wave 2, or deployed on its own) | 👤 You + Microsoft Foundry | Create the Foundry project and model deployment early, e.g. during the bootstrap |
+<!-- /journey:header -->
+
 > **Goal:** finish the journey with an AI agent in **Microsoft Foundry** that answers guests and staff by calling the modernized hotel API (`app/modern`) through an **OpenAPI tool**, authenticated with **managed identity** and protected by **guardrails**.
 > **Time:** 45–60 min.
 > **Product:** Microsoft Foundry (Agent Service) on top of the app modernized with Azure Catalyst (formerly Azure Migrate) + GitHub Copilot.
-
-| ← Prev | [13 – Code insights & CLI](13-code-insights-modernize-cli.md) | Next → | [99 – Troubleshooting](99-troubleshooting.md) |
-|---|---|---|---|
 
 ## Feature status
 
@@ -92,3 +97,14 @@ Delete the agent and model deployment (token-based billing; idle deployments of 
 - *How to use Foundry Agent Service with OpenAPI Specified Tools* – [search Learn](https://learn.microsoft.com/search/?terms=Foundry%20Agent%20Service%20OpenAPI%20Specified%20Tools) (section *Authenticate with managed identity (Microsoft Entra ID)*)
 - [Configure App Service authentication with Microsoft Entra](https://learn.microsoft.com/azure/app-service/configure-authentication-provider-aad)
 - [Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
+
+<!-- journey:footer -->
+
+---
+
+**✅ Done when:** the *Grand Azure Concierge* answers a booking question by calling the hotel API.
+
+| Previous | | Next |
+|:---|:---:|---:|
+| ⬅️ [13 – Code insights and Modernize CLI](13-code-insights-modernize-cli.md) | 🗺️ [Journey](START-HERE.md) | [Start here (pick another path)](START-HERE.md) ➡️ |
+<!-- /journey:footer -->
