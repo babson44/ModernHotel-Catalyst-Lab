@@ -137,24 +137,26 @@ It scans 18 regions (about 15 seconds each) and shows a table:
 | **OK** | The lab deploys and you can discover, assess and plan waves, but some wave targets are unavailable there (listed in *WaveTargets*). |
 | **NO** | No capacity or quota for the host VM. Don't use it. |
 
-At the bottom it prints a **`Next:`** line with the recommended region and VM sizes already filled in. *Catalyst: Central US* just means the Catalyst project (metadata only) is created in Central US; your VMs stay in the region you pick. If `git clone` says the folder already exists, that's fine: the `cd` still runs.
+At the bottom it prints a **`Next:`** line with *your* recommended region already filled in. *Catalyst: Central US* just means the Catalyst project (metadata only) is created in Central US; your VMs stay in the region you pick. If `git clone` says the folder already exists, that's fine: the `cd` still runs.
 
-#### Step 0.2 – Prepare that region (registers what's missing, free)
+#### Step 0.2 – Prepare the region you picked (registers what's missing, free)
 
-**Copy the `Next:` line printed by Step 0.1 and run it.** Don't type the command yourself: the line also carries the VM sizes that work in that region. It looks like this:
+Copy this line, **replace `YOUR_REGION`** with a region marked **BEST** (or OK) in *your* Step 0.1 table, written exactly as in its *Region* column (for example `swedencentral`), then run it:
 
 ```bash
-pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3 -HostVmSize Standard_E16s_v5 -PhysicalServerVmSize Standard_B2ms -Fix
+pwsh ./scripts/Test-LabPrerequisites.ps1 -Fix -Location YOUR_REGION
 ```
 
-It checks your permissions, the VM sizes and vCPU quota, then **registers any missing resource providers and feature flags** (`-Fix`; free, nothing is created). It ends with one of:
+> Every subscription gets different results, so there is no "right" region to copy from this page. Shortcut: the `Next:` line printed by Step 0.1 is this same command with your best region already filled in. If you added `-Lite` in Step 0.1, add it here too.
 
-- **READY**: it tells you the region and VM sizes to pick in the deployment form. Go to Step 2.
+It checks your permissions, **picks VM sizes that work in that region** (if the default is blocked or out of quota), checks vCPU quota, then **registers any missing resource providers and feature flags** (`-Fix`; free, nothing is created). It ends with one of:
+
+- **READY**: it prints the **region, host VM size and physical server size** to use. Write them down for Step 2.
 - **NOT READY**: fix the FAIL lines. Feature flags (like the BYOIP one on MCAPS subscriptions) can stay *Pending* for 10-15 minutes: wait and **run the same line again** until they show *Registered*.
 
-Only 64 GB of quota or capacity available? Add `-Lite` to Step 0.1 (uses the E8/D16 Lite profile). All options: [docs/00b-regions-and-sizes.md](docs/00b-regions-and-sizes.md).
+Only 64 GB of quota or capacity available? Add `-Lite` to both steps (uses the E8/D16 Lite profile). All options: [docs/00b-regions-and-sizes.md](docs/00b-regions-and-sizes.md).
 
-> **Then deploy with the same values.** In the *Deploy to Azure* form (Step 2), pick the **region**, **host VM size** and **physical server size** that the preflight printed with READY.
+> **Then deploy with the same values.** In the *Deploy to Azure* form (Step 2), pick the **region**, **host VM size** and **physical server size** that the READY line printed.
 
 ### 1. Prerequisites
 

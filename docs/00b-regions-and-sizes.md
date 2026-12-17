@@ -32,13 +32,13 @@ The regions are then ranked **BEST** (everything works), **OK** (the lab works, 
 | `-SkipPhysicalServer` | Ignore the optional physical server (you'll untick it in the form) |
 | `-HostVmSize Standard_E16as_v5` | Check one specific host size |
 
-**Step 0.2 – prepare the region:** copy the `Next:` line and run it. It validates the region and registers missing providers and feature flags (free). For example:
+**Step 0.2 – prepare the region:** replace `YOUR_REGION` with a region marked BEST (or OK) in *your* table, then run the line below. It validates the region, picks VM sizes that work there, and registers missing providers and feature flags (free). The `Next:` line printed by Step 0.1 is the same command with your best region filled in.
 
 ```bash
-pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3 -HostVmSize Standard_E16s_v5 -PhysicalServerVmSize Standard_B2ms -Fix
+pwsh ./scripts/Test-LabPrerequisites.ps1 -Fix -Location YOUR_REGION
 ```
 
-Prefer another region from the table? Change `-Location` and use the *HostSize* and *Physical* sizes shown on that region's row. Deploy when it prints **READY**, with the region and sizes it shows.
+Add `-Lite` / `-SkipPhysicalServer` if you used them in Step 0.1, or `-HostVmSize <size>` to force one size. Deploy when it prints **READY**, with the region and sizes it shows.
 
 > Wave targets are created in the **lab region** (they join the landing-zone VNet). If the preflight warns that, for example, SQL MI is restricted there, the lab still deploys. You just skip or swap that wave scenario, or pick a region ranked **BEST**.
 

@@ -217,14 +217,13 @@ if ($FindRegion) {
     $bestPhys = ($best.Physical -split ', ')[0]
     Write-Host "Recommended: region $($best.Region), hostVmSize $bestHost$(if (-not $SkipPhysicalServer) { ", physicalServerVmSize $bestPhys" })." -ForegroundColor Green
     if ($best.Verdict -eq 'OK') { Write-Host 'Some wave targets are blocked there; those waves need another region or a quota/support request (see WaveTargets).' -ForegroundColor Yellow }
-    $cmd = "pwsh ./scripts/Test-LabPrerequisites.ps1 -Location $($best.Region) -HostVmSize $bestHost"
-    if ($SkipPhysicalServer) { $cmd += ' -SkipPhysicalServer' } else { $cmd += " -PhysicalServerVmSize $bestPhys" }
+    $cmd = 'pwsh ./scripts/Test-LabPrerequisites.ps1 -Fix'
     if ($Lite) { $cmd += ' -Lite' }
-    $cmd += ' -Fix'
+    if ($SkipPhysicalServer) { $cmd += ' -SkipPhysicalServer' }
     Write-Host ''
-    Write-Host 'Step 0.2: copy the line below and run it. It prepares that region (registers missing providers/features, free).' -ForegroundColor Cyan
-    Write-Host '(Prefer another region from the table? Change -Location and use the HostSize/Physical sizes shown for it.)'
-    Write-Host "Next: $cmd" -ForegroundColor Cyan
+    Write-Host 'Step 0.2: pick a BEST (or OK) region from the table and run the line below (it prepares that region, free).' -ForegroundColor Cyan
+    Write-Host 'Your recommended region is already filled in; to use another one, change the last word. VM sizes are picked automatically.'
+    Write-Host "Next: $cmd -Location $($best.Region)" -ForegroundColor Cyan
     exit 0
 }
 
@@ -232,6 +231,12 @@ if ($FindRegion) {
 # Single-region check
 # ------------------------------------------------------------------------------------------------------------
 $Location = $Location.ToLowerInvariant().Replace(' ', '')
+$validRegions = @(az account list-locations --query "[?metadata.regionType=='Physical'].name" -o tsv 2>$null)
+if ($Location -match 'your|region|[<>]' -or ($validRegions.Count -and $validRegions -notcontains $Location)) {
+    Write-Host "'$Location' is not an Azure region name." -ForegroundColor Red
+    Write-Host 'Replace YOUR_REGION with a region marked BEST or OK by Step 0.1 (-FindRegion), written like in its Region column, for example: westus3, swedencentral, centralus.'
+    exit 1
+}
 Write-Host "Subscription: $($account.name) ($script:sub)  Region: $Location`n"
 
 # Registration first, so the rest of the report reflects the result.
@@ -252,27 +257,38 @@ else { Add-Result 'Permissions' 'WARN' 'No subscription-wide write found; make s
 $skus = Get-RegionSkus $Location
 $usage = Get-RegionUsage $Location
 if ($skus.Count -eq 0) { Add-Result 'Region' 'FAIL' "$Location returned no VM sizes for this subscription. Run with -FindRegion" }
-$checks = @(@{ Role = 'Host'; Size = $HostVmSize; Candidates = $hostCandidates; Param = 'hostVmSize' })
-if (-not $SkipPhysicalServer) { $checks += @{ Role = 'Physical server'; Size = $PhysicalServerVmSize; Candidates = @($rc.physicalServerSizes); Param = 'physicalServerVmSize' } }
+$checks = @(@{ Role = 'Host'; Var = 'HostVmSize'; Candidates = $hostCandidates; Param = 'hostVmSize' })
+if (-not $SkipPhysicalServer) { $checks += @{ Role = 'Physical server'; Var = 'PhysicalServerVmSize'; Candidates = @($rc.physicalServerSizes); Param = 'physicalServerVmSize' } }
 $needByFamily = @{}; $needTotal = 0
+function Get-SizeProblem([string]$Size) {
+    $i = Get-SizeInfo $skus $Size
+    if (-not $i.Offered -or $i.Restricted) { return $i.Reason }
+    $need = [int]$needByFamily[$i.Family] + $i.Vcpu
+    $famFree = Get-FreeQuota $usage $i.Family
+    if ($null -ne $famFree -and $famFree -lt $need) { return "quota: need $need vCPUs of $($i.Family), free $famFree" }
+    return ''
+}
 foreach ($c in $checks) {
-    $i = Get-SizeInfo $skus $c.Size
-    $problem = ''
-    if (-not $i.Offered -or $i.Restricted) { $problem = $i.Reason }
-    else {
-        $needByFamily[$i.Family] = [int]$needByFamily[$i.Family] + $i.Vcpu
-        $needTotal += $i.Vcpu
-        $famFree = Get-FreeQuota $usage $i.Family
-        if ($null -ne $famFree -and $famFree -lt $needByFamily[$i.Family]) { $problem = "quota: need $($needByFamily[$i.Family]) vCPUs of $($i.Family), free $famFree" }
+    $size = Get-Variable -Name $c.Var -ValueOnly
+    $problem = Get-SizeProblem $size
+    $note = ''
+    # Size not given on the command line: pick the first lab size that works here instead of failing.
+    if ($problem -and $PSBoundParameters.Keys -notcontains $c.Var) {
+        $alt = Find-UsableSizes $skus $usage $c.Candidates 0 8
+        $alt = @($alt | Where-Object { $_ -ne $size -and -not (Get-SizeProblem $_) })
+        if ($alt.Count) { $note = " (default $size not usable here: $problem; picked automatically)"; $size = $alt[0]; $problem = '' }
     }
     if (-not $problem) {
-        $famFree = Get-FreeQuota $usage $i.Family
-        Add-Result "$($c.Role) size $($c.Size)" 'PASS' "Available; $($i.Family) free vCPUs: $famFree"
+        Set-Variable -Name $c.Var -Value $size
+        $i = Get-SizeInfo $skus $size
+        $needByFamily[$i.Family] = [int]$needByFamily[$i.Family] + $i.Vcpu
+        $needTotal += $i.Vcpu
+        Add-Result "$($c.Role) size $size" 'PASS' "Available; $($i.Family) free vCPUs: $(Get-FreeQuota $usage $i.Family)$note"
         continue
     }
     $alt = Find-UsableSizes $skus $usage $c.Candidates 0 4
-    $hint = if ($alt.Count) { "Use $($c.Param) = $($alt -join ' or ')" } else { 'No listed size works here: run with -FindRegion, or request quota (docs/00b-regions-and-sizes.md)' }
-    Add-Result "$($c.Role) size $($c.Size)" 'FAIL' "$problem. $hint"
+    $hint = if ($alt.Count) { "Use $($c.Param) = $($alt -join ' or ')" } else { 'No listed size works here: run -FindRegion and pick another region, or request quota (docs/00b-regions-and-sizes.md)' }
+    Add-Result "$($c.Role) size $size" 'FAIL' "$problem. $hint"
 }
 $regionalFree = Get-FreeQuota $usage 'cores'
 $targetVcpu = 0

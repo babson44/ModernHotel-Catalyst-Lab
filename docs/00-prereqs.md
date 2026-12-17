@@ -14,11 +14,11 @@
 > git clone --depth 1 https://github.com/babson44/ModernHotel-Catalyst-Lab; cd ModernHotel-Catalyst-Lab
 > pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion
 > ```
-> **Step 0.2 – prepare it:** copy the `Next:` line that Step 0.1 prints and run it. For example:
+> **Step 0.2 – prepare it:** replace `YOUR_REGION` with a region marked BEST (or OK) in *your* Step 0.1 table (for example `swedencentral`), then run:
 > ```bash
-> pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3 -HostVmSize Standard_E16s_v5 -PhysicalServerVmSize Standard_B2ms -Fix
+> pwsh ./scripts/Test-LabPrerequisites.ps1 -Fix -Location YOUR_REGION
 > ```
-> Deploy when it prints **READY**, using the region and VM sizes it shows.
+> Results differ per subscription, so don't copy a region from someone else. Deploy when it prints **READY**, using the region and VM sizes it shows.
 
 ## Feature status used in this lab
 
@@ -92,7 +92,7 @@ The preflight `-Fix` does this for you. To run it on its own:
 Registers the feature flag **`Microsoft.Network/AllowBringYourOwnPublicIpAddress`** first (required on many Microsoft internal / MCAPS subscriptions for *any* public IP, including Bastion's and the NAT gateway's; it can stay *Pending* for 10-15 minutes, and the script re-registers `Microsoft.Network` once it's done). Then registers `Microsoft.Migrate`, `Microsoft.OffAzure`, `Microsoft.DependencyMap`, `Microsoft.ApplicationMigration`, `Microsoft.DataReplication`, `Microsoft.RecoveryServices`, `Microsoft.HybridCompute` and the target-service providers (SQL, PostgreSQL, App Service, Container Apps, AKS, ACR, DMS, Storage Mover). The full list, with why each one is needed, is in [`scripts/lab-requirements.json`](../scripts/lab-requirements.json). `Microsoft.ServiceFabric` is **not** needed. Verify everything at once with the preflight (read-only without `-Fix`):
 
 ```bash
-pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3     # your region; read-only without -Fix
+pwsh ./scripts/Test-LabPrerequisites.ps1 -Location YOUR_REGION     # read-only without -Fix
 ```
 
 ## 5. Workstation tools

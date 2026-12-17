@@ -30,8 +30,8 @@ pwsh ./scripts/Test-LabPrerequisites.ps1 -FindRegion
 ```
 
 ```bash
-# Step 0.2 - copy and run the "Next:" line printed by Step 0.1, for example:
-pwsh ./scripts/Test-LabPrerequisites.ps1 -Location westus3 -HostVmSize Standard_E16s_v5 -PhysicalServerVmSize Standard_B2ms -Fix
+# Step 0.2 - replace YOUR_REGION with a BEST/OK region from YOUR Step 0.1 table (e.g. swedencentral):
+pwsh ./scripts/Test-LabPrerequisites.ps1 -Fix -Location YOUR_REGION
 ```
 
 On a Windows laptop without PowerShell 7, drop the `pwsh` prefix and run the script from Windows PowerShell.
