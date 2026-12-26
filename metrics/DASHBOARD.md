@@ -1,6 +1,6 @@
 # ModernHotel Catalyst Lab - Usage Dashboard
 
-_Auto-generated 2026-12-25 by the Traffic snapshot workflow. History: 2026-11-26 to 2026-12-24._
+_Auto-generated 2026-12-26 by the Traffic snapshot workflow. History: 2026-11-26 to 2026-12-25._
 
 > **How to read this:** _Clones_ are downloads of the lab (each is a git checkout). _Views_ are page visits. GitHub Traffic is anonymous, so these are counts only, never usernames. A few clones each day come from this repo's own automation, not people.
 
@@ -8,9 +8,9 @@ _Auto-generated 2026-12-25 by the Traffic snapshot workflow. History: 2026-11-26
 
 | Metric | Views | Clones |
 |---|---:|---:|
-| Total (all history) | 780 | 655 |
-| Last 7 days | 180 | 118 |
-| Daily average | 26.9 | 22.6 |
+| Total (all history) | 786 | 664 |
+| Last 7 days | 132 | 103 |
+| Daily average | 26.2 | 22.1 |
 | Busiest day | 2026-12-15 (275) | 2026-12-10 (155) |
 
 ## Daily views
@@ -18,10 +18,10 @@ _Auto-generated 2026-12-25 by the Traffic snapshot workflow. History: 2026-11-26
 ```mermaid
 xychart-beta
     title "Daily views (bar) and unique visitors (line)"
-    x-axis [11-26, 11-27, 11-28, 11-29, 11-30, 12-01, 12-02, 12-03, 12-04, 12-05, 12-06, 12-07, 12-08, 12-09, 12-10, 12-11, 12-12, 12-13, 12-14, 12-15, 12-16, 12-17, 12-18, 12-19, 12-20, 12-21, 12-22, 12-23, 12-24]
+    x-axis [11-26, 11-27, 11-28, 11-29, 11-30, 12-01, 12-02, 12-03, 12-04, 12-05, 12-06, 12-07, 12-08, 12-09, 12-10, 12-11, 12-12, 12-13, 12-14, 12-15, 12-16, 12-17, 12-18, 12-19, 12-20, 12-21, 12-22, 12-23, 12-24, 12-25]
     y-axis "Visitors" 0 --> 275
-    bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 20, 7, 0, 0, 29, 275, 156, 103, 54, 3, 9, 16, 39, 38, 21]
-    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 2, 0, 0, 2, 116, 55, 24, 22, 3, 9, 15, 17, 11, 6]
+    bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 20, 7, 0, 0, 29, 275, 156, 103, 54, 3, 9, 16, 39, 38, 21, 6]
+    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 2, 0, 0, 2, 116, 55, 24, 22, 3, 9, 15, 17, 11, 6, 2]
 ```
 
 ## Daily clones
@@ -29,17 +29,16 @@ xychart-beta
 ```mermaid
 xychart-beta
     title "Daily clones (bar) and unique cloners (line)"
-    x-axis [11-26, 11-27, 11-28, 11-29, 11-30, 12-01, 12-02, 12-03, 12-04, 12-05, 12-06, 12-07, 12-08, 12-09, 12-10, 12-11, 12-12, 12-13, 12-14, 12-15, 12-16, 12-17, 12-18, 12-19, 12-20, 12-21, 12-22, 12-23, 12-24]
+    x-axis [11-26, 11-27, 11-28, 11-29, 11-30, 12-01, 12-02, 12-03, 12-04, 12-05, 12-06, 12-07, 12-08, 12-09, 12-10, 12-11, 12-12, 12-13, 12-14, 12-15, 12-16, 12-17, 12-18, 12-19, 12-20, 12-21, 12-22, 12-23, 12-24, 12-25]
     y-axis "Clones" 0 --> 155
-    bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 155, 19, 34, 5, 64, 53, 50, 84, 24, 9, 21, 9, 13, 27, 15]
-    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 37, 11, 18, 5, 20, 33, 26, 31, 15, 7, 12, 7, 7, 14, 11]
+    bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 155, 19, 34, 5, 64, 53, 50, 84, 24, 9, 21, 9, 13, 27, 15, 9]
+    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 37, 11, 18, 5, 20, 33, 26, 31, 15, 7, 12, 7, 7, 14, 11, 7]
 ```
 
 ## Recent activity (last 14 days)
 
 | Date | Views | Unique visitors | Clones | Unique cloners |
 |---|---:|---:|---:|---:|
-| 2026-12-11 | 7 | 2 | 19 | 11 |
 | 2026-12-12 | 0 | 0 | 34 | 18 |
 | 2026-12-13 | 0 | 0 | 5 | 5 |
 | 2026-12-14 | 29 | 2 | 64 | 20 |
@@ -53,6 +52,7 @@ xychart-beta
 | 2026-12-22 | 39 | 17 | 13 | 7 |
 | 2026-12-23 | 38 | 11 | 27 | 14 |
 | 2026-12-24 | 21 | 6 | 15 | 11 |
+| 2026-12-25 | 6 | 2 | 9 | 7 |
 
 ---
 _Source: GitHub repository Traffic API. Raw history lives in `metrics/traffic-views.csv` and `metrics/traffic-clones.csv`._
